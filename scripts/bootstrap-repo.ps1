@@ -5,13 +5,21 @@ param(
     [string]$Repo,
     [Parameter(Mandatory = $true)]
     [string]$Description,
-    [string[]]$Topics = @(),
-    [string[]]$RequiredChecks = @("check-and-test", "check-and-test-linux", "security-audit"),
+    [string]$Topics = "",
+    [string]$RequiredChecks = "check-and-test,check-and-test-linux,security-audit",
     [switch]$CreateRepo,
-    [switch]$SkipCodeQL
+    [switch]$SkipCodeQL,
+    [switch]$SkipRequiredChecks
 )
 
 $ErrorActionPreference = "Stop"
+
+$topicList = @($Topics -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$checkList = if ($SkipRequiredChecks) {
+    @()
+} else {
+    @($RequiredChecks -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $tempFiles = [System.Collections.Generic.List[string]]::new()
@@ -97,9 +105,9 @@ try {
         throw "Failed to set Actions workflow permissions for $Org/$Repo"
     }
 
-    if ($Topics.Count -gt 0) {
-        Write-Host "Setting topics: $($Topics -join ', ')..."
-        $topicsFile = Write-JsonTemp -Data @{ names = $Topics } -Label "topics"
+    if ($topicList.Count -gt 0) {
+        Write-Host "Setting topics: $($topicList -join ', ')..."
+        $topicsFile = Write-JsonTemp -Data @{ names = $topicList } -Label "topics"
         gh api -X PUT "repos/$Org/$Repo/topics" --input $topicsFile | Out-Null
         if ($LASTEXITCODE -ne 0) {
             throw "Failed to set topics for $Org/$Repo"
@@ -126,8 +134,8 @@ try {
     $mainRules.Add(@{ type = "deletion" })
     $mainRules.Add(@{ type = "non_fast_forward" })
     $mainRules.Add(@{ type = "required_linear_history" })
-    if ($RequiredChecks.Count -gt 0) {
-        $checks = @($RequiredChecks | ForEach-Object { @{ context = $_ } })
+    if ($checkList.Count -gt 0) {
+        $checks = @($checkList | ForEach-Object { @{ context = $_ } })
         $mainRules.Add(@{
             type = "required_status_checks"
             parameters = @{

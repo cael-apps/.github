@@ -84,6 +84,6 @@ Set-Location C:\workspace\cael-apps\.github
 powershell -ExecutionPolicy Bypass -File scripts\bootstrap-repo.ps1 `
   -Repo "cael<tool>" `
   -Description "Fast, single-binary offline <tool> for Windows and Linux written in Rust" `
-  -Topics @("rust","windows","linux","offline") `
+  -Topics "rust,windows,linux,offline" `
   -CreateRepo
 ```
