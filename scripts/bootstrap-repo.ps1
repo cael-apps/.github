@@ -1,0 +1,195 @@
+[CmdletBinding()]
+param(
+    [string]$Org = "cael-apps",
+    [Parameter(Mandatory = $true)]
+    [string]$Repo,
+    [Parameter(Mandatory = $true)]
+    [string]$Description,
+    [string[]]$Topics = @(),
+    [string[]]$RequiredChecks = @("check-and-test", "check-and-test-linux", "security-audit"),
+    [switch]$CreateRepo,
+    [switch]$SkipCodeQL
+)
+
+$ErrorActionPreference = "Stop"
+
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$tempFiles = [System.Collections.Generic.List[string]]::new()
+
+function Write-JsonTemp {
+    param([object]$Data, [string]$Label)
+    $path = Join-Path $env:TEMP ("cael-bootstrap-" + $Label + "-" + [guid]::NewGuid().ToString("N") + ".json")
+    $json = $Data | ConvertTo-Json -Depth 10
+    [System.IO.File]::WriteAllText($path, $json, $utf8NoBom)
+    $tempFiles.Add($path)
+    return $path
+}
+
+function Upsert-Ruleset {
+    param(
+        [string]$OrgName,
+        [string]$RepoName,
+        [object]$Payload,
+        [object[]]$Existing
+    )
+    $name = $Payload.name
+    $match = $Existing | Where-Object { $_.name -eq $name } | Select-Object -First 1
+    $file = Write-JsonTemp -Data $Payload -Label ($name -replace '[^a-zA-Z0-9]+', '-')
+    if ($match) {
+        Write-Host "Updating ruleset '$name' (id=$($match.id))..."
+        gh api -X PUT "repos/$OrgName/$RepoName/rulesets/$($match.id)" --input $file | Out-Null
+    } else {
+        Write-Host "Creating ruleset '$name'..."
+        gh api -X POST "repos/$OrgName/$RepoName/rulesets" --input $file | Out-Null
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to apply ruleset '$name' on $OrgName/$RepoName"
+    }
+}
+
+try {
+    if ($CreateRepo) {
+        Write-Host "Creating public repository $Org/$Repo..."
+        gh repo create "$Org/$Repo" --public --description $Description
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to create repository $Org/$Repo"
+        }
+    }
+
+    Write-Host "Applying repository metadata, merge rules, and security settings to $Org/$Repo..."
+    $repoPatch = @{
+        description = $Description
+        has_issues = $true
+        has_wiki = $false
+        has_projects = $false
+        has_discussions = $false
+        allow_squash_merge = $true
+        allow_merge_commit = $false
+        allow_rebase_merge = $false
+        delete_branch_on_merge = $true
+        allow_auto_merge = $false
+        security_and_analysis = @{
+            secret_scanning = @{ status = "enabled" }
+            secret_scanning_push_protection = @{ status = "enabled" }
+            dependabot_security_updates = @{ status = "enabled" }
+        }
+    }
+    $repoPatchFile = Write-JsonTemp -Data $repoPatch -Label "repo-patch"
+    gh api -X PATCH "repos/$Org/$Repo" --input $repoPatchFile | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to update repository settings for $Org/$Repo"
+    }
+
+    Write-Host "Enabling vulnerability alerts..."
+    gh api -X PUT "repos/$Org/$Repo/vulnerability-alerts" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to enable vulnerability alerts for $Org/$Repo"
+    }
+
+    Write-Host "Setting GitHub Actions default workflow permissions to read-only..."
+    $wfPerms = @{
+        default_workflow_permissions = "read"
+        can_approve_pull_request_reviews = $false
+    }
+    $wfPermsFile = Write-JsonTemp -Data $wfPerms -Label "wf-perms"
+    gh api -X PUT "repos/$Org/$Repo/actions/permissions/workflow" --input $wfPermsFile | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to set Actions workflow permissions for $Org/$Repo"
+    }
+
+    if ($Topics.Count -gt 0) {
+        Write-Host "Setting topics: $($Topics -join ', ')..."
+        $topicsFile = Write-JsonTemp -Data @{ names = $Topics } -Label "topics"
+        gh api -X PUT "repos/$Org/$Repo/topics" --input $topicsFile | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to set topics for $Org/$Repo"
+        }
+    }
+
+    if (-not $SkipCodeQL) {
+        Write-Host "Configuring CodeQL default setup..."
+        $codeqlFile = Write-JsonTemp -Data @{ state = "configured"; query_suite = "default" } -Label "codeql"
+        gh api -X PATCH "repos/$Org/$Repo/code-scanning/default-setup" --input $codeqlFile | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to configure CodeQL default setup for $Org/$Repo"
+        }
+    }
+
+    Write-Host "Reading existing rulesets..."
+    $existingRaw = gh api "repos/$Org/$Repo/rulesets"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to read existing rulesets for $Org/$Repo"
+    }
+    $existing = @($existingRaw | ConvertFrom-Json)
+
+    $mainRules = [System.Collections.Generic.List[object]]::new()
+    $mainRules.Add(@{ type = "deletion" })
+    $mainRules.Add(@{ type = "non_fast_forward" })
+    $mainRules.Add(@{ type = "required_linear_history" })
+    if ($RequiredChecks.Count -gt 0) {
+        $checks = @($RequiredChecks | ForEach-Object { @{ context = $_ } })
+        $mainRules.Add(@{
+            type = "required_status_checks"
+            parameters = @{
+                strict_required_status_checks_policy = $false
+                do_not_enforce_on_create = $false
+                required_status_checks = $checks
+            }
+        })
+    }
+
+    $rulesetMain = @{
+        name = "Protect main"
+        target = "branch"
+        enforcement = "active"
+        conditions = @{
+            ref_name = @{
+                exclude = @()
+                include = @("~DEFAULT_BRANCH")
+            }
+        }
+        rules = $mainRules.ToArray()
+        bypass_actors = @(
+            @{
+                actor_id = 5
+                actor_type = "RepositoryRole"
+                bypass_mode = "always"
+            }
+        )
+    }
+    Upsert-Ruleset -OrgName $Org -RepoName $Repo -Payload $rulesetMain -Existing $existing
+
+    $rulesetTags = @{
+        name = "Protect release tags"
+        target = "tag"
+        enforcement = "active"
+        conditions = @{
+            ref_name = @{
+                exclude = @()
+                include = @("refs/tags/v*")
+            }
+        }
+        rules = @(
+            @{ type = "deletion" },
+            @{ type = "update" },
+            @{ type = "non_fast_forward" }
+        )
+        bypass_actors = @(
+            @{
+                actor_id = 5
+                actor_type = "RepositoryRole"
+                bypass_mode = "always"
+            }
+        )
+    }
+    Upsert-Ruleset -OrgName $Org -RepoName $Repo -Payload $rulesetTags -Existing $existing
+
+    Write-Host "Bootstrap complete for $Org/$Repo."
+}
+finally {
+    foreach ($f in $tempFiles) {
+        if (Test-Path $f) {
+            Remove-Item -Force $f -ErrorAction SilentlyContinue
+        }
+    }
+}
