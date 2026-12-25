@@ -17,5 +17,6 @@ Fast, single-binary, offline-first, security-hardened native desktop application
 ## Organization Standards & Security
 
 - Engineering, packaging, and security baseline: [`STANDARDS.md`](https://github.com/cael-apps/.github/blob/main/STANDARDS.md)
+- Design system, HIG, accessibility, and CLI/TUI guidelines: [`guidelines/README.md`](https://github.com/cael-apps/.github/blob/main/guidelines/README.md)
 - Vulnerability reporting: [`SECURITY.md`](https://github.com/cael-apps/.github/blob/main/SECURITY.md)
 - Contributing guidelines: [`CONTRIBUTING.md`](https://github.com/cael-apps/.github/blob/main/CONTRIBUTING.md)

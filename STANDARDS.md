@@ -2,6 +2,8 @@
 
 This document defines the shared engineering, security, privacy, CI/release, and repository baseline for all repositories under `cael-apps`.
 
+For branding, visual design tokens, desktop HIG, WCAG 2.1 AA accessibility, CLI/TUI conventions, and migration checklists, see the [CaelApps Ecosystem Guidelines](guidelines/README.md).
+
 ---
 
 ## 1. GitHub Organization Baseline
@@ -45,7 +47,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 
 ## 4. Architecture & Security Baseline
 
-- **Stack:** Pure Rust + vanilla JS/CSS (zero Node.js / zero Electron runtime). Lint frontend assets with standalone [Biome](https://biomejs.dev/).
+- **Stack:** Pure Rust + vanilla HTML/CSS/JS (zero Node.js / zero Electron runtime; `tao` + `wry` preferred for minimal single-binary desktop apps, with Tauri v2 using vanilla JS/CSS or native Rust GUIs permitted where appropriate). Lint frontend assets with standalone [Biome](https://biomejs.dev/).
 - **Zero telemetry:** No analytics, crash reporters, or background/startup network requests. Any update check must be opt-in and user-triggered.
 - **Untrusted input hardening:**
   - Strict allowlist sanitization and DOM-clobbering protection (`user-content-` ID prefixing where user HTML is rendered).
@@ -58,6 +60,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
   - Zero local paths, usernames, credentials, or private hostnames in commits or release binaries.
   - Remap local build paths via `--remap-path-prefix` (`scripts/setup-local.ps1` locally and CI `RUSTFLAGS` on release builds).
   - Use the reusable hooks in [`templates/githooks/`](templates/githooks/).
+- **Shared starter assets:** Copyable themes (`templates/themes/`), base CSS tokens & accessibility rules (`templates/base-tokens.css`), PowerShell icon generator (`templates/generate-icon.ps1`), and `std`-only WCAG 2.1 AA contrast test (`templates/theme_contrast_test.rs`) live alongside these templates.
 
 ---
 
