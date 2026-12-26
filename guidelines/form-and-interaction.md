@@ -10,14 +10,25 @@ Apps compose only the regions they need—never add empty chrome to imitate a la
 
 | Region | Tier | Contract |
 | --- | --- | --- |
-| **Native OS Titlebar** | Tier 2A `MUST` | Sync background/caption colors to `--bg-toolbar` / `--text` (Windows DWM / Linux GTK). Prefix dirty/unsaved titles with `● `. File-based apps **SHOULD** offer `Hidden` / `Filename` / `Full Path` titlebar path modes. |
-| **Top Toolbar** | Tier 2A `SHOULD` | Single compact row (`36px` height, `--bg-toolbar`, bottom `1px solid var(--border)`). Group related controls with `tb-sep` dividers. Keep buttons `26px` tall (`24px` min target) with icon + label or icon + accessible `title`/`aria-label`. |
+| **Native OS Titlebar** | Tier 2A `MUST` | Sync background/caption colors to `--bg-toolbar` / `--text` (Windows DWM / Linux GTK). Format as `Cael<Tool> - <filename>` (ASCII ` - `, dirty/unsaved prefix `● `). File-based apps **SHOULD** offer `Hidden` / `Filename` / `Full Path` titlebar path modes. |
+| **Top Toolbar** | Tier 2A `SHOULD` | Single compact `36px` flat bar (`#toolbar`, `--bg-toolbar`, bottom `1px solid var(--border)`) rendered via `cael-ui` `renderStandardToolbar`. Do **not** duplicate the app icon or brand mark inside the toolbar (they live in the OS titlebar). See **Canonical Toolbar & Menu-Bar Anatomy** below. |
 | **Tab Bar** | Tier 3 (multi-doc) | `32px` row (`role="tablist"`). Use **non-nested** `<button role="tab">` with a sibling `24×24px` close button inside each wrapper. Show dirty dot `●`. Support drag-and-drop and `Alt+Shift+Left`/`Right` keyboard reordering. |
 | **Resizable Sidebar** | Tier 3 | Width `180`–`520px` (default `250px`), persisted across restarts. Use a `5px` hit target divider (`role="separator"`, `aria-orientation="vertical"`, `aria-valuenow`, pointer + arrow-key resize). Optional tabbed sidebar header (e.g., Outline / Files / Search). |
 | **Main Workspace** | Tier 2A `MUST` | Single content pane, or resizable split pane (`20%`–`80%`, persisted `split_ratio`, pointer + keyboard `role="separator"`). |
 | **Unified Bottom Status Bar** | Tier 3 (multi-pane) | Single pane-aligned footer replacing stacked ribbons: opt-in perf metrics far left (zero polling when off), active-pane controls aligned with active editor/pane center, document/item summary far right. |
 | **Focus / Zen Mode** | Tier 3 (reading/authoring) | Hides toolbar, tab bar, sidebar, and status bar (`Ctrl+Alt+Z`). Exit via `Ctrl+Alt+Z`, `Esc`, or a subtle bottom-right floating exit pill (`border-radius: 999px`). |
 | **Start / Empty State** | Tier 2A `SHOULD` | Purposeful landing view with primary **Open…** / **New** actions (lead with the user's most common action), clickable recent-files list with keyboard-reachable **Clear Recent Files** button, and drag-and-drop target hint. |
+
+### Canonical Toolbar & Menu-Bar Anatomy (`cael-ui`)
+All multi-command desktop GUIs share the exact `#toolbar` layout provided by `cael-kit` (`cael-ui`'s `renderStandardToolbar` and `openMenuPopover`):
+
+```text
+[File] [Edit] [View] [Commands] [About] | [quick actions]   …   [app controls] [zoom] [☀ System/Light/Dark] [📌]
+```
+
+- **Left group:** Flat `.tb-menu-btn` popover triggers (`File`, `Edit`, `View`, `Commands`, `About`) with hover-scrub and `ArrowLeft`/`ArrowRight` menu switching, followed by a `.tb-sep` divider and compact `15×15` `currentColor` SVG quick actions (`26px` tall, `24px` minimum target).
+- **Right group:** Optional compact app controls (e.g., mode switcher, active file/table chip), optional `.zoom-group`, ending with **`☀ System`/`Light`/`Dark`** (`#btn-theme`, `Ctrl+Shift+T`) and **`📌` Always on Top** (`#btn-pin`, `Ctrl+Shift+P`).
+- **No duplicate brand mark or trailing gear icon:** The app icon and name live in the native OS titlebar, and **`Preferences…`** lives under `File → Preferences… (Ctrl+,)` and `Commands` (`Ctrl+K`) rather than a trailing `⚙` button.
 
 ---
 
