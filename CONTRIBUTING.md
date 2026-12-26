@@ -41,7 +41,7 @@ biome lint assets/viewer.js assets/viewer.css themes
 
 ### Keeping `target/` Tidy
 
-For Rust repositories that include `scripts/tidy_builds.py`, run it after the last commit of a ticket or task to keep only the newest 4 builds and incremental caches per package (leaving `target/try-*` and other non-build folders alone):
+For Rust repositories that include `scripts/tidy_builds.py`, run it after the last commit of a ticket or task to keep only the newest 4 dev builds and incremental caches and the newest 1 release build per package (leaving `target/try-*` and other non-build folders alone):
 
 ```powershell
 python scripts/tidy_builds.py --look   # preview what would be cleared
