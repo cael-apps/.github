@@ -59,12 +59,29 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 - **Privacy hygiene:**
   - Zero local paths, usernames, credentials, or private hostnames in commits or release binaries.
   - Remap local build paths via `--remap-path-prefix` (`scripts/setup-local.ps1` locally and CI `RUSTFLAGS` on release builds).
-  - Use the reusable hooks in [`templates/githooks/`](templates/githooks/).
+  - Use the reusable `.githooks/pre-commit` hook in [`templates/githooks/`](templates/githooks/) for fast local privacy and formatting checks (`cargo fmt --all -- --check`, local-path/LAN-hostname leak guard, Biome).
 - **Shared starter assets:** Copyable themes (`templates/themes/`), base CSS tokens & accessibility rules (`templates/base-tokens.css`), PowerShell icon generator (`templates/generate-icon.ps1`), and `std`-only WCAG 2.1 AA contrast test (`templates/theme_contrast_test.rs`) live alongside these templates.
 
 ---
 
-## 5. CI & Release Pipeline Standard
+## 5. Dual-Remote Git & Local Tooling Workflow
+
+For repositories backed up to a private primary Git server (`origin`) and published to public GitHub (`github`), use the **Option B unified dual-remote standard**:
+
+- **Workspace-scoped Git identity:** Configure a conditional include in `~/.gitconfig` pointing to a workspace config file (e.g., `~/.gitconfig-cael`) that sets the pseudonymous commit identity (`vrabant <3385399+vrabant@users.noreply.github.com>`) and `init.defaultBranch = main` across all repositories in the workspace.
+- **Identical `main` history on both remotes:** Never maintain divergent branches (`master` vs `main`) or rewrite commits between remotes. Both `origin` (private primary server) and `github` (public GitHub) share the exact same `main` commits and release tags.
+- **Standard day-to-day commands:**
+  - Private backup (anytime): `git push origin main`
+  - Publish to GitHub (when ready): `git push github main`
+  - Publish a release: `git push github vX.Y.Z`
+  - Sync a Dependabot or GitHub PR merge back down: `git pull github main` then `git push origin main`
+- **Local Rust toolchain & hooks (`scripts/setup-local.ps1`):**
+  - Run `scripts/setup-local.ps1` after cloning to configure `core.hooksPath = .githooks` and generate gitignored `.cargo/config.toml` with `--remap-path-prefix` rules (do not override `linker` in `.cargo/config.toml`, so `rustc` preserves native MSVC and Windows SDK `LIB` auto-discovery).
+  - Keep `.githooks/pre-commit` fast and focused on privacy/formatting; omit `.githooks/pre-push` so `git push` never invokes `cargo` under Git Bash (where `/usr/bin/link.exe` shadows MSVC) and run `cargo clippy` / `cargo test` via explicit local verification and GitHub Actions CI.
+
+---
+
+## 6. CI & Release Pipeline Standard
 
 - **CI (`ci.yml`):**
   - Windows (`check-and-test`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `biome lint`, `winget validate`.
@@ -78,7 +95,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 
 ---
 
-## 6. Bootstrapping a New Repository
+## 7. Bootstrapping a New Repository
 
 From a shell with `gh` authenticated as an org owner:
 
