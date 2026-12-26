@@ -39,6 +39,18 @@ For repositories with webview assets and Biome installed:
 biome lint assets/viewer.js assets/viewer.css themes
 ```
 
+### Keeping `target/` Tidy
+
+For Rust repositories that include `scripts/tidy_builds.py`, run it after the last commit of a ticket or task to keep only the newest 4 builds and incremental caches per package (leaving `target/try-*` and other non-build folders alone):
+
+```powershell
+python scripts/tidy_builds.py --look   # preview what would be cleared
+python scripts/tidy_builds.py          # clear old builds
+python scripts/tidy_builds.py --test   # run the script's self-tests
+```
+
+Do not run `tidy_builds.py` while a build is active on Linux, because Linux allows renaming directories with open files.
+
 ## Pull Request Guidelines
 
 - Keep changes focused and add unit or integration tests for new behavior and bug fixes (including edge/hostile inputs for parsers, validators, and state machines).

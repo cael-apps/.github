@@ -78,6 +78,9 @@ For repositories backed up to a private primary Git server (`origin`) and publis
 - **Local Rust toolchain & hooks (`scripts/setup-local.ps1`):**
   - Run `scripts/setup-local.ps1` after cloning to configure `core.hooksPath = .githooks` and generate gitignored `.cargo/config.toml` with `--remap-path-prefix` rules (do not override `linker` in `.cargo/config.toml`, so `rustc` preserves native MSVC and Windows SDK `LIB` auto-discovery).
   - Keep `.githooks/pre-commit` fast and focused on privacy/formatting; omit `.githooks/pre-push` so `git push` never invokes `cargo` under Git Bash (where `/usr/bin/link.exe` shadows MSVC) and run `cargo clippy` / `cargo test` via explicit local verification and GitHub Actions CI.
+- **Keeping `target/` tidy & dev debug info:**
+  - Copy [`templates/tidy_builds.py`](templates/tidy_builds.py) to `scripts/tidy_builds.py` in each Rust repository and run `python scripts/tidy_builds.py` after the last commit of a ticket or task (use `--look` to preview and `--test` for the built-in self-tests). It keeps the newest 4 builds and incremental caches per package across default and named targets while leaving trial folders (`target/try-*`) and `target/tmp` untouched; never run it during an active build on Linux.
+  - Use `[profile.dev]` with `debug = "line-tables-only"` and `[profile.dev.package."*"]` with `debug = false` in root `Cargo.toml` so backtraces still show file and line numbers in our code without multi-GB dependency debug symbols (release builds are unaffected).
 
 ---
 
