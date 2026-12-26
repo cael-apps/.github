@@ -80,7 +80,9 @@ For repositories backed up to a private primary Git server (`origin`) and publis
   - Keep `.githooks/pre-commit` fast and focused on privacy/formatting; omit `.githooks/pre-push` so `git push` never invokes `cargo` under Git Bash (where `/usr/bin/link.exe` shadows MSVC) and run `cargo clippy` / `cargo test` via explicit local verification and GitHub Actions CI.
 - **Keeping `target/` tidy & dev debug info:**
   - Copy [`templates/tidy_builds.py`](templates/tidy_builds.py) to `scripts/tidy_builds.py` in each Rust repository and run `python scripts/tidy_builds.py` after the last commit of a ticket or task (use `--look` to preview and `--test` for the built-in self-tests). It keeps the newest 4 dev builds and incremental caches per package and the newest 1 release build per package across default and named targets while leaving trial folders (`target/try-*`) and `target/tmp` untouched; never run it during an active build on Linux.
-  - Use `[profile.dev]` with `debug = "line-tables-only"` and `[profile.dev.package."*"]` with `debug = false` in root `Cargo.toml` so backtraces still show file and line numbers in our code without multi-GB dependency debug symbols (release builds are unaffected).
+  - Use `[profile.dev]` with `debug = "line-tables-only"` and `[profile.dev.package."*"]` with `debug = false` in root `Cargo.toml` so backtraces still show file and line numbers in our code without multi-GB dependency debug symbols (release builds are unaffected), and keep local incremental compilation enabled.
+  - **Single integration-test binary per crate:** Place each crate's integration tests in one harness (`tests/integration/main.rs` with submodules, or a single `tests/<name>.rs`) rather than many top-level `tests/*.rs` files so Cargo links one test executable and one incremental cache per crate.
+  - **Ad-hoc WSL Linux builds:** Keep Linux builds out of Windows `target/` by setting `CARGO_TARGET_DIR=$HOME/workspace/<repo>/target` inside WSL (do not build into `/mnt/c/.../target`).
 
 ---
 
