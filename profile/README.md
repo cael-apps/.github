@@ -12,7 +12,14 @@ Fast, single-binary, offline-first, security-hardened native desktop application
 
 | App | Description | Status |
 | --- | --- | --- |
-| [**CaelMark**](https://github.com/cael-apps/caelmark) | Fast, single-binary offline Markdown viewer and editor for Windows and Linux | Public (`v0.1.0`) |
+| [**CaelMark**](https://github.com/cael-apps/caelmark) | Fast, offline Markdown viewer and editor with live split preview, syntax highlighting, math equations, diagrams, diff, link audit, slide deck, and PDF/HTML export | Public (`v0.10.0`) |
+| [**CaelJSON**](https://github.com/cael-apps/caeljson) | Fast, offline JSON, JSONL & NDJSON viewer, tree explorer, and JSONPath inspector | Public (`v0.1.0` upcoming) |
+| [**CaelCSV**](https://github.com/cael-apps/caelcsv) | Fast, offline CSV, TSV & delimited-table viewer, filterable grid, column profiler, and formula-safe exporter | Public (`v0.1.0` upcoming) |
+| [**CaelDIR**](https://github.com/cael-apps/caeldir) | Fast, offline disk usage analyzer with interactive treemap, expandable folder tree, and extension breakdown | Public (`v0.1.0` upcoming) |
+
+## Shared Libraries
+
+- [**`cael-kit`**](https://github.com/cael-apps/cael-kit) — Shared Rust workspace (`cael-core`, `cael-shell`, `cael-ui`) providing safe storage, single-instance IPC, themes, CSP nonces, update throttling, and standardized desktop chrome across CaelApps.
 
 ## Organization Standards & Security
 
