@@ -59,7 +59,8 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 - **Privacy hygiene:**
   - Zero local paths, usernames, credentials, or private hostnames in commits or release binaries.
   - Remap local build paths via `--remap-path-prefix` (`scripts/setup-local.ps1` locally and CI `RUSTFLAGS` on release builds).
-  - Use the reusable `.githooks/pre-commit` hook in [`templates/githooks/`](templates/githooks/) for fast local privacy and formatting checks (`cargo fmt --all -- --check`, local-path/LAN-hostname leak guard, Biome).
+  - Use the reusable `.githooks/pre-commit` hook in [`templates/githooks/`](templates/githooks/) together with the shared generic pattern list (`scripts/ci/privacy-patterns.txt`, copied from [`templates/ci/`](templates/ci/)) for fast local privacy and formatting checks (`cargo fmt --all -- --check`, local-path/private-IP/private-hostname leak guard, Biome).
+  - Public repositories also run the full-history `scripts/ci/privacy_check.py` scanner in Forgejo CI against `scripts/ci/privacy-patterns.txt`, an optional SHA-256 line-level `scripts/ci/privacy-allowlist.json` (generic patterns only), and the `PRIVACY_DENYLIST` organization secret.
 - **Shared starter assets:** Copyable themes (`templates/themes/`), base CSS tokens & accessibility rules (`templates/base-tokens.css`), PowerShell icon generator (`templates/generate-icon.ps1`), and `std`-only WCAG 2.1 AA contrast test (`templates/theme_contrast_test.rs`) live alongside these templates.
 
 ---
@@ -82,13 +83,21 @@ For repositories backed up to a private primary Git server (`origin`) and publis
   - Copy [`templates/tidy_builds.py`](templates/tidy_builds.py) to `scripts/tidy_builds.py` in each Rust repository and run `python scripts/tidy_builds.py` after the last commit of a ticket or task (use `--look` to preview and `--test` for the built-in self-tests). It keeps the newest 4 dev builds and incremental caches per package and the newest 1 release build per package across default and named targets while leaving trial folders (`target/try-*`) and `target/tmp` untouched; never run it during an active build on Linux.
   - Use `[profile.dev]` with `debug = "line-tables-only"` and `[profile.dev.package."*"]` with `debug = false` in root `Cargo.toml` so backtraces still show file and line numbers in our code without multi-GB dependency debug symbols (release builds are unaffected), and keep local incremental compilation enabled.
   - **Single integration-test binary per crate:** Place each crate's integration tests in one harness (`tests/integration/main.rs` with submodules, or a single `tests/<name>.rs`) rather than many top-level `tests/*.rs` files so Cargo links one test executable and one incremental cache per crate.
-  - **Ad-hoc WSL Linux builds:** Keep Linux builds out of Windows `target/` by setting `CARGO_TARGET_DIR=$HOME/workspace/<repo>/target` inside WSL (do not build into `/mnt/c/.../target`).
+  - **Opt-in WSL2 Linux debugging:** Routine Linux verification runs in Forgejo CI rather than local WSL2. Keep WSL2 strictly as an opt-in debugging bench for Linux-only failures, and always set `CARGO_TARGET_DIR=$HOME/workspace/<repo>/target` inside WSL (never build into `/mnt/c/.../target`).
 
 ---
 
 ## 6. CI & Release Pipeline Standard
 
-- **CI (`ci.yml`):**
+- **Forgejo CI (`.forgejo/workflows/ci.yml`):**
+  - Once `.forgejo/workflows/` exists in a repository, Forgejo ignores `.github/workflows/` so pushes run only the Linux-runner jobs while GitHub retains real Windows MSVC, ARM64, Biome, Winget validation, and signed releases.
+  - Standard four jobs on `ubuntu-24.04` using full action URLs (e.g. `https://data.forgejo.org/actions/checkout@v4`) and latest stable Rust:
+    - `privacy` (`fetch-depth: 0`): runs `scripts/ci/privacy_check.py --self-test` and scans tracked files, filenames, image metadata, commit history, commit/tag emails (`@users.noreply.github.com` or `noreply@github.com`), and tags against `scripts/ci/privacy-patterns.txt` and the `PRIVACY_DENYLIST` org secret (fails closed if missing; never prints matched text).
+    - `linux`: baseline/asset checks where present, GTK/WebKitGTK deps (plus pinned checksum-verified PowerShell if `scripts/generate-fixtures.ps1` is used), `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and release/workspace build.
+    - `windows-wine`: `mingw-w64` + `wine64` cross-compilation (`x86_64-pc-windows-gnu`, `LANG=C.UTF-8`, `WINEPATH` set to the built `x64/WebView2Loader.dll` directory), `cargo clippy`, and `cargo test` (skipping only explicitly documented symlink/deep-path tests that behave differently under Wine and pass on real Windows on GitHub).
+    - `audit`: installs a pinned checksum-verified `cargo-audit` release (`x86_64-unknown-linux-musl`) and runs `cargo-audit audit`.
+
+- **GitHub CI (`ci.yml`):**
   - Windows (`check-and-test`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `biome lint`, `winget validate`.
   - Linux (`check-and-test-linux`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build --release`.
   - Security (`security-audit`): `cargo audit`.
