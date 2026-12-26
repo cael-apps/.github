@@ -82,6 +82,16 @@ These rules are **Tier 1 `MUST`** across GUI chrome, dialogs, tooltips, CLI help
 - **Explicit action verbs:** Label dialog buttons with the concrete action—e.g., **Save** / **Don't Save** / **Cancel**, **Reload from Disk** / **Keep My Edits**, **Open Link** / **Cancel**. **MUST NOT** use ambiguous `OK` / `Yes` / `No` for destructive or consequential confirmations.
 - **Danger styling:** Style irreversible/destructive buttons with the caution semantic role (`--alert-caution` / `.cael-btn-danger`), and avoid making the destructive button the default Enter action.
 
+### About Dialog Standard
+Every Desktop GUI app **MUST** present a uniform **About** dialog:
+- **Header:** App icon (`28×28` px rounded square served from `/icon-128.png`) + Display Name (`Cael<Tool>`) + version pill (`vX.Y.Z`).
+- **Description:** Concise, functionality-focused sentence(s) listing all supported formats and core user capabilities. **MUST NOT** mention implementation details, languages, runtimes, or internal library names (e.g., no `Rust`, `tao/wry`, `WebView2`, `comrak`, `syntect`, or `ammonia`).
+- **Actions:** `Check for Updates…` (primary) and `GitHub Repository`.
+- **License footer:** Identical across every Cael app: **`MIT License · Offline & zero telemetry.`** where `MIT License` links to the official OSI MIT License (`https://opensource.org/license/mit`) via the app's safe external-link confirmation handler.
+
+### Tree View Disclosure Standard
+- Expandable tree views across Cael apps **MUST** use `24×24` px disclosure buttons containing `14×14` px SVG chevrons (`CaelUI.ICONS.chevronRight` / `CaelUI.ICONS.chevronDown`) with `aria-expanded` — never tiny Unicode triangles (`▸` / `▾`).
+
 ---
 
 ## 6. Standard Repository Documentation
