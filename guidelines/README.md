@@ -52,7 +52,7 @@ Pure Rust + `tao`/`wry` + vanilla HTML/CSS/JS is preferred for minimal single-bi
 
 | Goal | Read These First |
 | --- | --- |
-| **New Desktop GUI app** | `README.md` → `brand-and-voice.md` → `design-tokens-and-theming.md` → `form-and-interaction.md` → `accessibility.md` → `function-performance-and-trust.md` → `migration-checklist.md` |
+| **New Desktop GUI app** | `README.md` → `brand-and-voice.md` → `design-tokens-and-theming.md` → `form-and-interaction.md` → `accessibility.md` → `function-performance-and-trust.md` → `localization.md` → `migration-checklist.md` |
 | **Migrating an existing GUI app** | `migration-checklist.md` (6-stage playbook) + the specific topic guide for each stage |
 | **New CLI or TUI tool** | `README.md` → `brand-and-voice.md` → `cli-and-tui.md` → `accessibility.md` (CLI/TUI section) → `migration-checklist.md` |
 | **AI Coding Agent quick-load** | Load `STANDARDS.md` + `guidelines/README.md` + `guidelines/migration-checklist.md`, plus only the topic guides matching the surface you are changing |
@@ -67,7 +67,8 @@ Pure Rust + `tao`/`wry` + vanilla HTML/CSS/JS is preferred for minimal single-bi
 4. [**Accessibility (WCAG 2.1 AA)**](accessibility.md) — Contrast & non-color cues, Boost UI Contrast & High Contrast theme, `forced-colors` & `prefers-reduced-motion`, keyboard/focus management, ARIA/screen-reader landmarks, Native GUI UIA/AT-SPI2, CLI/TUI accessibility.
 5. [**Function, Performance & Trust**](function-performance-and-trust.md) — Offline-first & zero-telemetry UX, Security & Privacy UX, stack-equivalent CSP, split WebView low-memory/ephemeral contract, lazy rendering, atomic saves & state guards, OS integration.
 6. [**CLI & TUI Standards**](cli-and-tui.md) — Standard flags, `stdout`/`stderr` discipline, exit codes, TTY/pipe safety, conditional contracts (`--json`, config precedence), TUI cleanup, color fallbacks, and keybindings.
-7. [**Migration & Compliance Checklist**](migration-checklist.md) — Tiered `- [ ]` audit lists and a 6-stage incremental migration playbook.
+7. [**Localization (i18n & RTL)**](localization.md) — Offline-first JSON catalog schema, `common.*`/`<app>.*` namespaces, CLDR plural rules, Do-Not-Translate glossary, formatting boundaries, RTL/logical CSS rules, drop-in security caps, 47-locale roster (excluding `ru` and `he`), and Preferences UX contract.
+8. [**Migration & Compliance Checklist**](migration-checklist.md) — Tiered `- [ ]` audit lists and a 6-stage incremental migration playbook.
 
 ---
 
@@ -79,3 +80,4 @@ Pure Rust + `tao`/`wry` + vanilla HTML/CSS/JS is preferred for minimal single-bi
 | [`templates/base-tokens.css`](../templates/base-tokens.css) | Vanilla CSS starter: `:root` font/density/radius tokens, fallback `Default` light/dark, scrollbars, `.sr-only` / `#skip-link`, `:focus-visible`, `data-contrast="high"`, `forced-colors`, `prefers-reduced-motion`, modal/toast baseline |
 | [`templates/generate-icon.ps1`](../templates/generate-icon.ps1) | PowerShell 5.1 generator producing multi-frame `icon.ico`, `icon_64.rgba`, and optional Linux `icon-512.png` / `icon-256.png` / `icon-128.png` (never upscales) |
 | [`templates/theme_contrast_test.rs`](../templates/theme_contrast_test.rs) | Standalone `std`-only Rust test verifying braces, Light/Dark blocks, all 27 tokens, titlebar hex values, and WCAG 2.1 AA contrast ratios |
+| [`templates/ci/check_locales.py`](../templates/ci/check_locales.py) | Std-only Python 3 CI validator for localization JSON catalogs (schema, CLDR plurals, placeholders, orphan keys, BiDi/HTML safety, caps, `--strict` completeness) |

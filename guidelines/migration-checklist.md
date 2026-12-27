@@ -50,6 +50,7 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 - [ ] Context menus (if any) have full visible button/menu and `Shift+F10` keyboard parity.
 - [ ] Editable apps: unsaved drafts in memory only, `●` dirty title prefix, self-save watcher suppression, non-destructive external-change conflict banner, close/reload discard confirmation.
 - [ ] Untrusted URLs/paths displayed in previews or dialogs neutralize Unicode BiDi control characters; frontend state JSON is privacy-minimized and placed inside `<head>` (WebView).
+- [ ] Localization (if adopted; see [`localization.md`](localization.md)): catalogs follow canonical `_meta` + `strings` schema (`common.*` / `<app>.*`), render exclusively via `textContent` / `setAttribute` (never `innerHTML`), enforce drop-in safety caps and BiDi stripping, use logical CSS properties with `dir="ltr"` on structured technical panes, and pass [`templates/ci/check_locales.py`](../templates/ci/check_locales.py) (`--strict` on full-pack releases).
 
 ---
 
@@ -82,6 +83,7 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 - [ ] No-admin per-user desktop association (`HKCU\Software\Classes` / XDG `.desktop` + `xdg-mime`) + `--register`/`--unregister`.
 - [ ] Always-on-Top (`Ctrl+Shift+P`), monitor-clamped geometry restore, drag-and-drop open, Focus/Zen mode (`Ctrl+Alt+Z`).
 - [ ] Light + Dark README screenshots captured with current branding and synthetic fixtures.
+- [ ] Full 47-locale built-in pack (excluding `ru` and `he`) validated with `scripts/ci/check_locales.py --strict`, plus Preferences → Language drop-in actions and live switching per [`localization.md`](localization.md).
 
 ---
 

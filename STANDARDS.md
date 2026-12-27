@@ -38,8 +38,10 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 | Binary / crate / repo name | `cael<tool>` | `caelmark` |
 | Winget identifier | `Cael.Cael<Tool>` | `Cael.CaelMark` |
 | Windows config dir | `%APPDATA%\Cael\Cael<Tool>\` | `%APPDATA%\Cael\CaelMark\` |
+| Windows drop-in locales (app / shared) | `%APPDATA%\Cael\Cael<Tool>\locales\` / `%APPDATA%\Cael\locales\` | `%APPDATA%\Cael\CaelMark\locales\` |
 | Windows cache / WebView2 dir | `%LOCALAPPDATA%\Cael\Cael<Tool>\WebView2` | `%LOCALAPPDATA%\Cael\CaelMark\WebView2` |
 | Linux config dir | `~/.config/cael/cael<tool>/` | `~/.config/cael/caelmark/` |
+| Linux drop-in locales (app / shared) | `~/.config/cael/cael<tool>/locales/` / `~/.config/cael/locales/` | `~/.config/cael/caelmark/locales/` |
 | Linux data / WebKit dir | `~/.local/share/cael/cael<tool>/WebKit` | `~/.local/share/cael/caelmark/WebKit` |
 | Linux desktop entry | `cael<tool>.desktop` | `caelmark.desktop` |
 
@@ -61,7 +63,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
   - Remap local build paths via `--remap-path-prefix` (`scripts/setup-local.ps1` locally and CI `RUSTFLAGS` on release builds).
   - Use the reusable `.githooks/pre-commit` hook in [`templates/githooks/`](templates/githooks/) together with the shared generic pattern list (`scripts/ci/privacy-patterns.txt`, copied from [`templates/ci/`](templates/ci/)) for fast local privacy and formatting checks (`cargo fmt --all -- --check`, local-path/private-IP/private-hostname leak guard, Biome).
   - Public repositories also run the full-history `scripts/ci/privacy_check.py` scanner in Forgejo CI against `scripts/ci/privacy-patterns.txt`, an optional SHA-256 line-level `scripts/ci/privacy-allowlist.json` (generic patterns only), and the `PRIVACY_DENYLIST` organization secret.
-- **Shared starter assets:** Copyable themes (`templates/themes/`), base CSS tokens & accessibility rules (`templates/base-tokens.css`), PowerShell icon generator (`templates/generate-icon.ps1`), and `std`-only WCAG 2.1 AA contrast test (`templates/theme_contrast_test.rs`) live alongside these templates.
+- **Shared starter assets:** Copyable themes (`templates/themes/`), base CSS tokens & accessibility rules (`templates/base-tokens.css`), PowerShell icon generator (`templates/generate-icon.ps1`), `std`-only WCAG 2.1 AA contrast test (`templates/theme_contrast_test.rs`), and localization catalog validator (`templates/ci/check_locales.py`; see [`guidelines/localization.md`](guidelines/localization.md)) live alongside these templates.
 
 ---
 
@@ -100,6 +102,7 @@ For repositories backed up to a private primary Git server (`origin`) and publis
   - Heavy jobs (`linux`, `windows-wine`, and optional app-specific jobs such as `window`) call `scripts/ci/already_passed.py <job>` (copied from [`templates/ci/`](templates/ci/)) so fast-forwarding `main` to a green branch commit skips redundant work in seconds while `privacy` and `audit` always run fresh; `workflow_dispatch` always runs full jobs. Use [`templates/ci/pipeline_result.py`](templates/ci/pipeline_result.py) to inspect runs and failed step logs from the CLI.
 
 - **GitHub CI (`ci.yml`):**
+  - Localization (repos shipping `locales/`): `scripts/ci/check_locales.py --self-test` and `scripts/ci/check_locales.py locales/` (or `--strict` for wave/release gates).
   - Windows (`check-and-test`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `biome lint`, `winget validate`.
   - Linux (`check-and-test-linux`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build --release`.
   - Security (`security-audit`): `cargo audit`.

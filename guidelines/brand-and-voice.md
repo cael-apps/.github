@@ -64,7 +64,7 @@ For Desktop GUI apps (**Tier 2A `SHOULD`**):
 
 ## 5. Voice, Microcopy & Error Style
 
-These rules are **Tier 1 `MUST`** across GUI chrome, dialogs, tooltips, CLI help/errors, and docs:
+These rules are **Tier 1 `MUST`** across GUI chrome, dialogs, tooltips, CLI help/errors, and docs. For translating source strings into additional locales, CLDR plural forms, RTL rules, and the shared **Do-Not-Translate Technical Glossary**, see [`localization.md`](localization.md).
 
 ### Register & Clarity
 - Write in **plain, calm, direct English**. Explain what happened and what the user can do next.
