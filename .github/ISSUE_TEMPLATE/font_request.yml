@@ -1,0 +1,50 @@
+name: Font Request
+description: Propose a bundled or fallback font (SIL OFL 1.1 / permissive license)
+title: "[Font]: "
+labels: ["font"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CaelApps ships **Atkinson Hyperlegible Next** and **Atkinson Hyperlegible Mono** by default and supports immediate user drop-in fonts (`.woff2`/`.ttf`/`.otf`) in `%APPDATA%\Cael\fonts\` (Windows) or `~/.config/cael/fonts/` (Linux).
+
+        Bundled fonts require a permissive offline-redistributable license (such as SIL OFL 1.1).
+  - type: input
+    id: font_name
+    attributes:
+      label: Font family name
+      placeholder: e.g. IBM Plex Mono
+    validations:
+      required: true
+  - type: dropdown
+    id: font_role
+    attributes:
+      label: Intended font role
+      options:
+        - UI font
+        - Content / reading font
+        - Monospace / code font
+        - Fallback / script coverage
+    validations:
+      required: true
+  - type: input
+    id: source_url
+    attributes:
+      label: Upstream source URL
+      placeholder: https://...
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: Font license
+      placeholder: e.g. SIL OFL 1.1, Apache-2.0
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why this font?
+      description: Describe the legibility, script coverage, or workflow benefit over existing defaults and drop-in fonts.
+    validations:
+      required: true

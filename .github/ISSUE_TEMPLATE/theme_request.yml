@@ -1,0 +1,41 @@
+name: Theme Request
+description: Propose a built-in color theme following the 27-token WCAG 2.1 AA contract
+title: "[Theme]: "
+labels: ["theme"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can use custom `.css` themes immediately by dropping them into `%APPDATA%\Cael\Cael<Tool>\themes\` (Windows) or `~/.config/cael/cael<tool>/themes/` (Linux).
+
+        Built-in themes follow the canonical 27-token Light + Dark WCAG 2.1 AA (`>= 4.5:1`) contrast contract.
+  - type: input
+    id: theme_name
+    attributes:
+      label: Theme name
+      placeholder: e.g. Everforest
+    validations:
+      required: true
+  - type: textarea
+    id: palette
+    attributes:
+      label: Palette or CSS tokens
+      description: Link to the upstream palette or paste the Light and Dark 27-token CSS blocks.
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: Upstream license / attribution
+      placeholder: e.g. MIT, Original work
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Theme checklist
+      options:
+        - label: I have verified (or noted) Light and Dark mode WCAG 2.1 AA (>= 4.5:1) contrast
+          required: true
+        - label: I understand built-in themes are shared across CaelApps via cael-kit
+          required: false

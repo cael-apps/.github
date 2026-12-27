@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability
+    url: https://github.com/cael-apps/.github/blob/main/SECURITY.md
+    about: Do not open a public issue for security bugs. Follow our Security Policy to report privately via Security → Advisories.
+  - name: CaelApps Guidelines & Documentation
+    url: https://github.com/cael-apps/.github/blob/main/guidelines/README.md
+    about: Read theming, font, localization, accessibility, and contribution standards.

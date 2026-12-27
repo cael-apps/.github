@@ -192,7 +192,26 @@ try {
     }
     Upsert-Ruleset -OrgName $Org -RepoName $Repo -Payload $rulesetTags -Existing $existing
 
+    Write-Host "Syncing standard issue template labels..."
+    $templateLabels = @(
+        @{ Name = "localization"; Color = "0075ca"; Description = "Translation fix, RTL/plural issue, or locale request" },
+        @{ Name = "theme"; Color = "5319e7"; Description = "Color theme request or contrast improvement" },
+        @{ Name = "font"; Color = "0e8a16"; Description = "Bundled or fallback font request" },
+        @{ Name = "needs-template"; Color = "d93f0b"; Description = "Issue needs required template fields before triage" }
+    )
+    foreach ($label in $templateLabels) {
+        gh label create $label.Name `
+            --repo "$Org/$Repo" `
+            --color $label.Color `
+            --description $label.Description `
+            --force | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to upsert label '$($label.Name)' on $Org/$Repo"
+        }
+    }
+
     Write-Host "Bootstrap complete for $Org/$Repo."
+    Write-Host "Reminder: Copy templates/workflows/enforce-issue-template.yml to .github/workflows/ and do NOT create a local .github/ISSUE_TEMPLATE/ directory (so org templates are inherited)."
 }
 finally {
     foreach ($f in $tempFiles) {

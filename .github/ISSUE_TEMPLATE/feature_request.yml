@@ -17,3 +17,10 @@ body:
       description: Describe how you would like it to work.
     validations:
       required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Other approaches or workarounds you considered.
+    validations:
+      required: false

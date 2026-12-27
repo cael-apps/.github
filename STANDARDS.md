@@ -23,6 +23,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 
 - **Merge rules:** Squash merge only; merge commits and rebase merges disabled; delete head branch on merge; auto-merge disabled.
 - **Features:** Issues enabled; wiki, projects, and discussions disabled.
+- **Issue templates & labels:** Repositories **MUST NOT** define a local `.github/ISSUE_TEMPLATE/` directory so they automatically inherit `cael-apps/.github/.github/ISSUE_TEMPLATE/` (`config.yml` with `blank_issues_enabled: false` plus `bug_report.yml`, `localization.yml`, `theme_request.yml`, `font_request.yml`, and `feature_request.yml`). Standard labels `bug`, `enhancement`, `localization`, `theme`, `font`, and `needs-template` are provisioned by `scripts/bootstrap-repo.ps1` (or `scripts/sync-issue-labels.ps1`).
 - **Security & analysis:** Vulnerability alerts, Dependabot security updates, secret scanning, push protection, and CodeQL default setup enabled.
 - **Rulesets:**
   - **`Protect main` (`~DEFAULT_BRANCH`):** Block deletion and non-fast-forward updates; require linear history and CI status checks (`check-and-test`, `check-and-test-linux`, `security-audit`); admin bypass enabled.
@@ -65,7 +66,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
   - Remap local build paths via `--remap-path-prefix` (`scripts/setup-local.ps1` locally and CI `RUSTFLAGS` on release builds).
   - Use the reusable `.githooks/pre-commit` hook in [`templates/githooks/`](templates/githooks/) together with the shared generic pattern list (`scripts/ci/privacy-patterns.txt`, copied from [`templates/ci/`](templates/ci/)) for fast local privacy and formatting checks (`cargo fmt --all -- --check`, local-path/private-IP/private-hostname leak guard, Biome).
   - Public repositories also run the full-history `scripts/ci/privacy_check.py` scanner in Forgejo CI against `scripts/ci/privacy-patterns.txt`, an optional SHA-256 line-level `scripts/ci/privacy-allowlist.json` (generic patterns only), and the `PRIVACY_DENYLIST` organization secret.
-- **Shared starter assets:** Copyable themes (`templates/themes/`), base CSS tokens & accessibility rules (`templates/base-tokens.css`), PowerShell icon generator (`templates/generate-icon.ps1`), `std`-only WCAG 2.1 AA contrast test (`templates/theme_contrast_test.rs`), localization catalog validator (`templates/ci/check_locales.py`), and `locales/README.md` AI-translation disclosure template (`templates/locales-README.md`; see [`guidelines/localization.md`](guidelines/localization.md)) live alongside these templates.
+- **Shared starter assets:** Copyable themes (`templates/themes/`), base CSS tokens & accessibility rules (`templates/base-tokens.css`), PowerShell icon generator (`templates/generate-icon.ps1`), `std`-only WCAG 2.1 AA contrast test (`templates/theme_contrast_test.rs`), localization catalog validator (`templates/ci/check_locales.py`), `locales/README.md` AI-translation disclosure template (`templates/locales-README.md`; see [`guidelines/localization.md`](guidelines/localization.md)), and issue-template enforcement caller stub (`templates/workflows/enforce-issue-template.yml`) live alongside these templates.
 
 ---
 
@@ -114,6 +115,7 @@ For repositories backed up to a private primary Git server (`origin`) and publis
   - Linux `x64` / `ARM64` built on Debian 12 (`bookworm`, `glibc 2.36`) packaged as `.tar.gz`, `.deb`, and `.rpm`.
   - Strip host paths (`--remap-path-prefix`), verify binary contains no host path strings, emit `.sha256` checksums, attach SLSA build-provenance attestations (`actions/attest-build-provenance`), and publish stable `v*` tags to Winget via `winget-releaser`.
 - **Dependencies (`dependabot.yml`):** Weekly grouped `cargo` (`minor`/`patch`) and `github-actions` updates with a 7-day cooldown. Copy from [`templates/dependabot.yml`](templates/dependabot.yml).
+- **Issue template enforcement (`enforce-issue-template.yml`):** Copy [`templates/workflows/enforce-issue-template.yml`](templates/workflows/enforce-issue-template.yml) into `.github/workflows/` to invoke `cael-apps/.github/.github/workflows/enforce-issue-template.yml@main` on `issues: [opened, edited]`. The central workflow skips bots and maintainers, validates required YAML form headings with linear parsing, labels off-template issues `needs-template`, posts a single guard comment, closes them as `not_planned`, and automatically reopens them on `edited` once the required sections are filled in.
 
 ---
 

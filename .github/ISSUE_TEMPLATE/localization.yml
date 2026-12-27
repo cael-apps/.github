@@ -1,0 +1,45 @@
+name: Localization / Translation Fix
+description: Fix an AI-translated string, report an RTL/plural bug, or request a locale
+title: "[i18n]: "
+labels: ["localization"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Non-English built-in catalogs were initially AI-translated — native-speaker corrections are warmly welcome!
+
+        - **Shared `common.*` chrome strings** live in [`cael-apps/cael-kit`](https://github.com/cael-apps/cael-kit) under `crates/cael-core/locales/`.
+        - You can test corrections immediately without rebuilding via **Preferences → Language → Export Current Locale…**, saving the `.json` into your drop-in `locales/` folder, and clicking **Reload Locales**.
+  - type: input
+    id: locale
+    attributes:
+      label: Locale (BCP 47 tag)
+      description: Canonical BCP 47 tag of the affected or requested locale.
+      placeholder: e.g. uk, ar, es-419, zh-TW
+    validations:
+      required: true
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: Type of localization request
+      options:
+        - Fix existing translation
+        - RTL / layout issue
+        - Plural or number formatting issue
+        - Request a new locale
+    validations:
+      required: true
+  - type: textarea
+    id: location
+    attributes:
+      label: Key or screen context
+      description: Where does the text appear (menu, dialog, Preferences tab, or JSON key like common.menu.open)?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Current text & suggested change
+      description: Show the current text and your suggested phrasing or explanation. Keep `{placeholders}` intact.
+    validations:
+      required: true

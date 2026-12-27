@@ -3,6 +3,10 @@ description: Report a bug, rendering issue, or platform integration problem
 title: "[Bug]: "
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** paste secrets, credentials, or private local file paths. For security vulnerabilities, report privately via **Security → Advisories** instead of opening a public issue.
   - type: textarea
     id: description
     attributes:
@@ -24,6 +28,13 @@ body:
     id: version
     attributes:
       label: App Version & OS / Architecture
-      placeholder: e.g. v0.1.0 (Windows 11 x64 / Debian 12 x64)
+      placeholder: e.g. v0.15.0 (Windows 11 x64 / Debian 12 x64)
     validations:
       required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or screenshots
+      description: Optional. Include relevant output or screenshots with any personal paths or sensitive data removed.
+    validations:
+      required: false

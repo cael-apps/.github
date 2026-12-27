@@ -1,0 +1,312 @@
+name: Enforce Issue Template
+
+on:
+  workflow_call:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: enforce-issue-template-${{ github.repository }}-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  enforce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate issue against org templates
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (!issue || issue.pull_request) {
+              return;
+            }
+
+            const login = issue.user?.login || '';
+            if (issue.user?.type === 'Bot' || /\[bot\]$/i.test(login)) {
+              core.info(`Skipping bot issue from ${login}`);
+              return;
+            }
+
+            const maintainerRoles = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+            if (maintainerRoles.includes(issue.author_association)) {
+              core.info(`Skipping maintainer issue (${issue.author_association}) from ${login}`);
+              return;
+            }
+
+            const MAX_BODY_CHARS = 262144;
+            const PLACEHOLDERS = new Set([
+              '',
+              '_no response_',
+              'no response',
+              'n/a',
+              'none',
+              '.',
+              '...',
+              '-',
+              '--',
+              'tbd',
+              'todo',
+            ]);
+
+            function stripHtmlComments(input) {
+              let out = '';
+              let pos = 0;
+              while (pos < input.length) {
+                const start = input.indexOf('<!--', pos);
+                if (start === -1) {
+                  out += input.slice(pos);
+                  break;
+                }
+                out += input.slice(pos, start);
+                const end = input.indexOf('-->', start + 4);
+                if (end === -1) {
+                  break;
+                }
+                pos = end + 3;
+              }
+              return out;
+            }
+
+            function parseSections(rawBody) {
+              const bounded = String(rawBody || '').slice(0, MAX_BODY_CHARS).replace(/\r\n/g, '\n');
+              const lines = bounded.split('\n');
+              const sections = new Map();
+              let currentHeading = null;
+              let currentLines = [];
+              let fenceChar = null;
+              let fenceLen = 0;
+
+              const flush = () => {
+                if (currentHeading !== null) {
+                  const text = stripHtmlComments(currentLines.join('\n')).trim();
+                  if (sections.has(currentHeading)) {
+                    const prev = sections.get(currentHeading);
+                    sections.set(currentHeading, prev ? `${prev}\n${text}` : text);
+                  } else {
+                    sections.set(currentHeading, text);
+                  }
+                }
+              };
+
+              for (const line of lines) {
+                const trimmedStart = line.trimStart();
+                if (fenceChar === null) {
+                  const ch = trimmedStart[0];
+                  if (ch === '`' || ch === '~') {
+                    let count = 0;
+                    while (count < trimmedStart.length && trimmedStart[count] === ch) {
+                      count++;
+                    }
+                    if (count >= 3) {
+                      fenceChar = ch;
+                      fenceLen = count;
+                      if (currentHeading !== null) {
+                        currentLines.push(line);
+                      }
+                      continue;
+                    }
+                  }
+                  if (line.startsWith('### ')) {
+                    flush();
+                    currentHeading = line.slice(4).trim();
+                    currentLines = [];
+                    continue;
+                  }
+                } else {
+                  let count = 0;
+                  while (count < trimmedStart.length && trimmedStart[count] === fenceChar) {
+                    count++;
+                  }
+                  if (count >= fenceLen && trimmedStart.slice(count).trim() === '') {
+                    fenceChar = null;
+                    fenceLen = 0;
+                  }
+                }
+                if (currentHeading !== null) {
+                  currentLines.push(line);
+                }
+              }
+              flush();
+              return sections;
+            }
+
+            function isSubstantive(text, minLen) {
+              const trimmed = (text || '').trim();
+              if (PLACEHOLDERS.has(trimmed.toLowerCase())) {
+                return false;
+              }
+              return trimmed.length >= minLen;
+            }
+
+            const TEMPLATES = [
+              {
+                name: 'Bug Report',
+                fields: [
+                  { heading: 'What happened?', minLen: 5 },
+                  { heading: 'Steps to reproduce', minLen: 5 },
+                  { heading: 'App Version & OS / Architecture', minLen: 2 },
+                ],
+              },
+              {
+                name: 'Localization / Translation Fix',
+                fields: [
+                  { heading: 'Locale (BCP 47 tag)', minLen: 2 },
+                  { heading: 'Type of localization request', minLen: 2 },
+                  { heading: 'Key or screen context', minLen: 5 },
+                  { heading: 'Current text & suggested change', minLen: 5 },
+                ],
+              },
+              {
+                name: 'Theme Request',
+                fields: [
+                  { heading: 'Theme name', minLen: 2 },
+                  { heading: 'Palette or CSS tokens', minLen: 5 },
+                  { heading: 'Upstream license / attribution', minLen: 2 },
+                  { heading: 'Theme checklist', checkbox: true },
+                ],
+              },
+              {
+                name: 'Font Request',
+                fields: [
+                  { heading: 'Font family name', minLen: 2 },
+                  { heading: 'Intended font role', minLen: 2 },
+                  { heading: 'Upstream source URL', minLen: 5 },
+                  { heading: 'Font license', minLen: 2 },
+                  { heading: 'Why this font?', minLen: 5 },
+                ],
+              },
+              {
+                name: 'Feature Request',
+                fields: [
+                  { heading: 'Problem or use case', minLen: 5 },
+                  { heading: 'Proposed solution', minLen: 5 },
+                ],
+              },
+            ];
+
+            function matchesAnyTemplate(sections) {
+              for (const tpl of TEMPLATES) {
+                const ok = tpl.fields.every((field) => {
+                  if (!sections.has(field.heading)) {
+                    return false;
+                  }
+                  const val = sections.get(field.heading) || '';
+                  if (field.checkbox) {
+                    return val.toLowerCase().includes('- [x]');
+                  }
+                  return isSubstantive(val, field.minLen);
+                });
+                if (ok) {
+                  return tpl.name;
+                }
+              }
+              return null;
+            }
+
+            const { owner, repo } = context.repo;
+            const issue_number = issue.number;
+            const NEEDS_LABEL = 'needs-template';
+            const GUARD_MARKER = '<!-- cael-issue-template-guard -->';
+            const REOPEN_MARKER = '<!-- cael-issue-template-reopened -->';
+
+            async function ensureNeedsTemplateLabel() {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: NEEDS_LABEL });
+              } catch (err) {
+                if (err.status === 404) {
+                  try {
+                    await github.rest.issues.createLabel({
+                      owner,
+                      repo,
+                      name: NEEDS_LABEL,
+                      color: 'd93f0b',
+                      description: 'Issue needs required template fields before triage',
+                    });
+                  } catch (createErr) {
+                    if (createErr.status !== 422) {
+                      throw createErr;
+                    }
+                  }
+                } else {
+                  throw err;
+                }
+              }
+            }
+
+            async function hasMarkerComment(marker) {
+              const comments = await github.rest.issues.listComments({
+                owner,
+                repo,
+                issue_number,
+                per_page: 100,
+              });
+              return comments.data.some((c) => typeof c.body === 'string' && c.body.includes(marker));
+            }
+
+            const sections = parseSections(issue.body);
+            const matched = matchesAnyTemplate(sections);
+            const hasNeedsLabel = (issue.labels || []).some((l) => l.name === NEEDS_LABEL);
+
+            if (matched) {
+              core.info(`Issue #${issue_number} matches template: ${matched}`);
+              if (hasNeedsLabel) {
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number, name: NEEDS_LABEL });
+                } catch (err) {
+                  if (err.status !== 404) {
+                    throw err;
+                  }
+                }
+                if (issue.state === 'closed' && issue.state_reason === 'not_planned') {
+                  await github.rest.issues.update({ owner, repo, issue_number, state: 'open' });
+                  if (!(await hasMarkerComment(REOPEN_MARKER))) {
+                    await github.rest.issues.createComment({
+                      owner,
+                      repo,
+                      issue_number,
+                      body: `${REOPEN_MARKER}\nThanks for updating this issue with the required template details — it has been reopened automatically.`,
+                    });
+                  }
+                }
+              }
+              return;
+            }
+
+            if (issue.state === 'closed') {
+              core.info(`Issue #${issue_number} is already closed and still incomplete; skipping.`);
+              return;
+            }
+
+            await ensureNeedsTemplateLabel();
+            if (!hasNeedsLabel) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: [NEEDS_LABEL] });
+            }
+
+            if (!(await hasMarkerComment(GUARD_MARKER))) {
+              const chooserUrl = `https://github.com/${owner}/${repo}/issues/new/choose`;
+              const body = [
+                GUARD_MARKER,
+                `Thanks for opening an issue! This issue doesn't include the required sections from one of our issue templates, so it has been closed automatically for now.`,
+                '',
+                `Please either **edit this issue** to fill in the required template headings (it will reopen automatically once complete) or open a new one using the [issue template chooser](${chooserUrl}):`,
+                '- **Bug Report** (`What happened?`, `Steps to reproduce`, `App Version & OS / Architecture`)',
+                '- **Localization / Translation Fix** (`Locale (BCP 47 tag)`, `Type of localization request`, `Key or screen context`, `Current text & suggested change`)',
+                '- **Theme Request** (`Theme name`, `Palette or CSS tokens`, `Upstream license / attribution`, checked `Theme checklist`)',
+                '- **Font Request** (`Font family name`, `Intended font role`, `Upstream source URL`, `Font license`, `Why this font?`)',
+                '- **Feature Request** (`Problem or use case`, `Proposed solution`)',
+              ].join('\n');
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+            await github.rest.issues.update({
+              owner,
+              repo,
+              issue_number,
+              state: 'closed',
+              state_reason: 'not_planned',
+            });
+            core.info(`Issue #${issue_number} labeled ${NEEDS_LABEL} and closed as not_planned.`);
