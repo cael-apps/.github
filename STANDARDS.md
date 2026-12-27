@@ -114,7 +114,7 @@ For repositories backed up to a private primary Git server (`origin`) and publis
   - Linux (`check-and-test-linux`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build --release`.
   - Security (`security-audit`): `cargo audit`.
 - **Releases (`release.yml`):**
-  - Windows `x64` / `ARM64` portable `.exe` (with MSVC `rc.exe` icon & version metadata and `windows_subsystem = "windows"` in release builds).
+  - Windows `x64` / `ARM64` portable `.exe` for single-binary apps, or `.zip` when companion binaries/bundles ship alongside the app such as `CaelBit` (with MSVC `rc.exe` icon & version metadata and `windows_subsystem = "windows"` in release builds).
   - Linux `x64` / `ARM64` built on Debian 12 (`bookworm`, `glibc 2.36`) packaged as `.tar.gz`, `.deb`, and `.rpm`.
   - Strip host paths (`--remap-path-prefix`), verify binary contains no host path strings, emit `.sha256` checksums, and attach SLSA build-provenance attestations (`actions/attest-build-provenance`).
 - **Winget publishing (`winget.yml` — manual only):** Copy [`templates/winget.yml`](templates/winget.yml) to `.github/workflows/winget.yml`. Pushing `v*` release tags and creating GitHub Releases **MUST NOT** automatically submit Winget PRs; invoke `winget.yml` strictly via explicit manual `workflow_dispatch` with a stable `vX.Y.Z` tag.
