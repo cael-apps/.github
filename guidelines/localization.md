@@ -81,6 +81,7 @@ Pluralized entries use JSON objects keyed by CLDR cardinal categories (`zero`, `
 - Escape literal braces as `{{` and `}}`.
 - For plain string keys, placeholder sets **MUST** match `en-US` exactly.
 - For pluralized keys, the `other` branch's placeholders **MUST** match `en-US`'s `other` branch exactly; optional non-`other` branches (`zero`, `one`, `two`, `few`, `many`) **MUST** use a subset of `en-US`'s `other` placeholders (allowing natural forms like Arabic `"zero": "لا توجد عناصر"` without `{count}`).
+- For `CaelI18n.t(key, vars)` plural selection, `vars.count` **MUST** be a raw finite number (never a pre-formatted string returned by `CaelI18n.formatNumber()`). Non-finite counts fall back to `other`.
 
 ---
 
@@ -104,7 +105,7 @@ Leave the following product names, license/platform names, formats, encodings, a
 - **Stays English (out of scope):** Low-level Rust parser/engine technical diagnostics (placed inside monospaced detail blocks per [`brand-and-voice.md`](brand-and-voice.md)), `CaelBit`'s technical Log tab stream, `caelbit-mcp` tool responses, `caelbit-claude` CLI output, and internal panic/debug logs.
 
 ### Numbers, Decimals, Thousands & Currency
-- **UI metrics & counts (localized via `Intl.NumberFormat(activeLocale)`):** word/row/node/match counts, file sizes, percentages, durations, RAM metrics, and `CaelCSV` column-profiler summary statistics. Avoid bare `toLocaleString()` or hardcoded `'en-US'`.
+- **UI metrics & counts (localized via `Intl.NumberFormat(activeLocale)`):** word/row/node/match counts, file sizes, percentages, durations, RAM metrics, and `CaelCSV` column-profiler summary statistics. Avoid bare `toLocaleString()` or hardcoded `'en-US'`. When calling `CaelI18n.t` for plural keys, always pass a raw finite number in `vars.count` (never a `formatNumber()` string).
 - **Raw user data & technical literals (never reformatted):** `CaelJSON` values (RFC 8259), `CaelCSV` raw cell text and exports, `CaelBit` hex addresses/byte dumps/editable scan inputs, `CaelMark` editor line-number gutters, fenced code blocks, and version pills (`v0.12.0`).
 - **Currency:** CaelApps ships no built-in currency UI strings or settings. Future apps calling `CaelI18n.formatCurrency(amount, currencyCode, opts)` **MUST** pass an explicit ISO 4217 currency code — never infer currency from the UI language.
 
@@ -138,7 +139,7 @@ Both `cael-i18n` / `cael-core::i18n` and `check_locales.py` enforce these limits
 - **BiDi spoofing controls:** Reject (CI) and strip (runtime loader) Unicode BiDi override and isolate controls `U+202A..=U+202E` and `U+2066..=U+2069` in keys, metadata, and values. Preserve natural RTL text and directional marks (`U+200E`, `U+200F`, `U+061C`).
 - **Disallowed HTML:** Catalog strings **MUST NOT** contain HTML/XML tags, comments, or declarations (`<script>`, `<img>`, `<b>`, `<!--`, etc.).
 - **Path validation:** Loaders and exporters **MUST** apply UNC network share, raw device path, NTFS ADS, and symlink/reparse-point checks before opening files, and skip invalid drop-ins with non-fatal `load_warnings`.
-- **Template exports:** `Export English Template…` / `Export Current Locale…` write atomically via `cael_core::storage` as a single merged JSON file containing `_meta` plus both `common.*` and `<app>.*` keys.
+- **Template exports:** `Export Translation Template…` / `Export Current Locale…` write atomically via `cael_core::storage` as a single merged JSON file containing `_meta` plus both `common.*` and `<app>.*` keys.
 
 ---
 
@@ -171,7 +172,7 @@ The default built-in roster comprises **40 full base locales + 7 sparse regional
 - `AppConfig` stores `language: String` (default `"system"`; invalid values sanitize back to `"system"`).
 - OS locale detection uses `GetUserDefaultLocaleName` on Windows and `LC_ALL` → `LC_MESSAGES` → `LANG` → `LANGUAGE` on Linux/Unix (normalizing POSIX `xx_YY.UTF-8@mod` to BCP 47 and ignoring `C` / `POSIX`).
 - **Selector:** `System default (<Resolved Native Name>)` followed by all built-in and custom drop-in locales in native script, badged `(Custom)` or `(Modified)` when user-provided.
-- **Actions:** `Open Locales Folder…`, `Export English Template…` (key `common.prefs.language.export_template`), `Export Current Locale…`, and `Reload Locales`.
+- **Actions:** `Open Locales Folder`, `Export Translation Template…` (key `common.prefs.language.export_template`), `Export Current Locale…`, and `Reload Locales`.
 - **Inline warnings:** Display non-fatal `load_warnings` if any drop-in file was skipped due to invalid JSON, oversize, or security checks.
 - **IPC & live switch:** `set_language`, `reload_locales`, `open_locales_folder`, and `export_locale_template` (`{ mode: "english" | "current" }`). Switching updates `<html lang dir>`, swaps `window.CaelI18n`, re-applies `data-i18n*`, and re-renders dynamic chrome with zero restart.
 

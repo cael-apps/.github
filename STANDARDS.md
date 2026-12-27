@@ -102,7 +102,7 @@ For repositories backed up to a private primary Git server (`origin`) and publis
   - Heavy jobs (`linux`, `windows-wine`, and optional app-specific jobs such as `window`) call `scripts/ci/already_passed.py <job>` (copied from [`templates/ci/`](templates/ci/)) so fast-forwarding `main` to a green branch commit skips redundant work in seconds while `privacy` and `audit` always run fresh; `workflow_dispatch` always runs full jobs. Use [`templates/ci/pipeline_result.py`](templates/ci/pipeline_result.py) to inspect runs and failed step logs from the CLI.
 
 - **GitHub CI (`ci.yml`):**
-  - Localization (repos shipping `locales/`): `scripts/ci/check_locales.py --self-test` and `scripts/ci/check_locales.py locales/` (or `--strict` for wave/release gates).
+  - Localization (repos shipping `locales/`): `python3 -I scripts/ci/check_locales.py --self-test` and `python3 -I scripts/ci/check_locales.py locales/` (or `--strict` for wave/release gates).
   - Windows (`check-and-test`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `biome lint`, `winget validate`.
   - Linux (`check-and-test-linux`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build --release`.
   - Security (`security-audit`): `cargo audit`.
