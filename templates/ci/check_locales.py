@@ -34,9 +34,12 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import re
+import stat
 import sys
 import tempfile
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -50,6 +53,7 @@ MAX_VALUE_LEN = 4_096
 MAX_LOCALE_TAG_LEN = 35
 MAX_FALLBACK_HOPS = 8
 MAX_DIAG_LABEL_LEN = 128
+MAX_DIAG_PLACEHOLDERS = 8
 
 SPARSE_DELTA_LOCALES: frozenset[str] = frozenset(
     {"en-GB", "en-CA", "en-AU", "es-419", "fr-CA", "de-CH", "pt-PT"}
@@ -151,6 +155,16 @@ def sanitize_diag(value: str, limit: int = MAX_DIAG_LABEL_LEN) -> str:
             break
     rendered = "".join(out)
     return f"{rendered}..." if truncated else rendered
+
+
+def format_placeholders(names: Iterable[str]) -> str:
+    """Format placeholder names safely and bounded for diagnostics."""
+    ordered = sorted(names)
+    shown = [repr(sanitize_diag(name)) for name in ordered[:MAX_DIAG_PLACEHOLDERS]]
+    extra = len(ordered) - len(shown)
+    if extra > 0:
+        shown.append(f"... (+{extra} more)")
+    return "[" + ", ".join(shown) + "]"
 
 
 def canonicalize_locale_tag(raw: str) -> str | None:
@@ -276,26 +290,51 @@ def parse_and_validate_file(path: Path, result: CheckResult) -> ParsedCatalog | 
     stem = path.stem
     safe_stem = sanitize_diag(stem)
 
-    if path.is_symlink():
-        result.errors.append(f"{fname}: symlinks are not allowed in locales directory")
-        return None
-
     try:
-        st = path.stat()
+        lst = path.lstat()
     except OSError as exc:
         result.errors.append(f"{fname}: could not stat file ({sanitize_diag(str(exc))})")
         return None
 
-    if st.st_size > MAX_DROPIN_BYTES:
+    if stat.S_ISLNK(lst.st_mode):
+        result.errors.append(f"{fname}: symlinks are not allowed in locales directory")
+        return None
+    if not stat.S_ISREG(lst.st_mode):
+        result.errors.append(f"{fname}: non-regular file entries are not allowed in locales directory")
+        return None
+    if lst.st_size > MAX_DROPIN_BYTES:
         result.errors.append(
-            f"{fname}: file exceeds {MAX_DROPIN_BYTES} bytes limit ({st.st_size} bytes)"
+            f"{fname}: file exceeds {MAX_DROPIN_BYTES} bytes limit ({lst.st_size} bytes)"
         )
         return None
 
+    open_flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        with path.open("rb") as fh:
+        fd = os.open(path, open_flags)
+    except OSError as exc:
+        result.errors.append(f"{fname}: could not open file ({sanitize_diag(str(exc))})")
+        return None
+
+    try:
+        fst = os.fstat(fd)
+        if not stat.S_ISREG(fst.st_mode):
+            os.close(fd)
+            result.errors.append(
+                f"{fname}: non-regular file entries are not allowed in locales directory"
+            )
+            return None
+        if fst.st_size > MAX_DROPIN_BYTES:
+            os.close(fd)
+            result.errors.append(
+                f"{fname}: file exceeds {MAX_DROPIN_BYTES} bytes limit ({fst.st_size} bytes)"
+            )
+            return None
+        with os.fdopen(fd, "rb") as fh:
+            fd = -1
             raw = fh.read(MAX_DROPIN_BYTES + 1)
     except OSError as exc:
+        if fd >= 0:
+            os.close(fd)
         result.errors.append(f"{fname}: could not read file ({sanitize_diag(str(exc))})")
         return None
 
@@ -322,7 +361,7 @@ def parse_and_validate_file(path: Path, result: CheckResult) -> ParsedCatalog | 
 
     try:
         root = json.loads(text, object_pairs_hook=_no_duplicate_keys)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         result.errors.append(f"{fname}: invalid JSON ({sanitize_diag(str(exc))})")
         return None
 
@@ -370,6 +409,7 @@ def parse_and_validate_file(path: Path, result: CheckResult) -> ParsedCatalog | 
         result.errors.append(
             f"{fname}: '_meta.code' ({sanitize_diag(code)}) does not match filename stem ({safe_stem})"
         )
+        return None
 
     for field_name in ("name", "nativeName"):
         val = meta.get(field_name)
@@ -522,7 +562,14 @@ def check_locales_dir(locales_dir: Path, strict: bool = False) -> CheckResult:
     for path in json_files:
         parsed = parse_and_validate_file(path, result)
         if parsed is not None:
-            catalogs[parsed.code] = parsed
+            if parsed.code in catalogs:
+                existing = sanitize_diag(catalogs[parsed.code].path.name)
+                result.errors.append(
+                    f"{sanitize_diag(path.name)}: duplicate locale code "
+                    f"'{sanitize_diag(parsed.code)}' already defined by {existing}"
+                )
+            else:
+                catalogs[parsed.code] = parsed
 
     _check_fallback_cycles(catalogs, result)
 
@@ -572,7 +619,7 @@ def check_locales_dir(locales_dir: Path, strict: bool = False) -> CheckResult:
                 if got_vars != ref_vars:
                     result.errors.append(
                         f"{fname}: {safe_key}: placeholder mismatch "
-                        f"(expected {sorted(ref_vars)}, got {sorted(got_vars)})"
+                        f"(expected {format_placeholders(ref_vars)}, got {format_placeholders(got_vars)})"
                     )
             elif isinstance(ref, dict) and isinstance(val, dict):
                 ref_other = ref.get("other")
@@ -584,17 +631,17 @@ def check_locales_dir(locales_dir: Path, strict: bool = False) -> CheckResult:
                     if got_other != ref_vars:
                         result.errors.append(
                             f"{fname}: {safe_key}.other: placeholder mismatch "
-                            f"(expected {sorted(ref_vars)}, got {sorted(got_other)})"
+                            f"(expected {format_placeholders(ref_vars)}, got {format_placeholders(got_other)})"
                         )
                 for branch, branch_val in sorted(val.items()):
                     if branch == "other":
                         continue
                     branch_vars = extract_placeholders(branch_val)
-                    extra = sorted(branch_vars - ref_vars)
+                    extra = branch_vars - ref_vars
                     if extra:
                         result.errors.append(
                             f"{fname}: {safe_key}.{sanitize_diag(branch)}: unexpected placeholder(s) "
-                            f"{extra} (allowed subset of {sorted(ref_vars)})"
+                            f"{format_placeholders(extra)} (allowed subset of {format_placeholders(ref_vars)})"
                         )
             else:
                 ref_kind = "plural object" if isinstance(ref, dict) else "string"
@@ -841,6 +888,50 @@ def run_self_test() -> None:
         joined = "\n".join(res.errors)
         assert "cyclic '_meta.fallback'" in joined, joined
         assert "type mismatch" in joined, joined
+
+    # 11. Deeply nested JSON does not raise RecursionError
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        _write_json(d / "en-US.json", _make_en_us())
+        (d / "en-GB.json").write_bytes(b"[" * 2000)
+        res = check_locales_dir(d)
+        assert any("en-GB.json: invalid JSON" in e for e in res.errors), res.errors
+
+    # 12. Misnamed alias.json declaring code "en-US" must NOT clobber real en-US.json
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        _write_json(d / "en-US.json", _make_en_us())
+        fake_en = _make_en_us()
+        fake_en["strings"] = {"common.only_fake": "Hijacked"}
+        _write_json(d / "alias.json", fake_en)
+        _write_json(d / "en-GB.json", _make_en_gb())
+        res = check_locales_dir(d)
+        joined = "\n".join(res.errors)
+        assert "alias.json: '_meta.code' (en-US) does not match filename stem (alias)" in joined, joined
+        assert "orphan key 'common.greeting'" not in joined, joined
+
+    # 13. Hostile placeholder names (RLO, ANSI escape, long name) are sanitized & bounded
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        _write_json(d / "en-US.json", _make_en_us())
+        hostile_ph = "\u202eSPOOF_\x1b[31mBAD_" + ("x" * 300)
+        gb = _make_en_gb({"common.greeting": "Hi {" + hostile_ph + "}"})
+        (d / "en-GB.json").write_text(json.dumps(gb, ensure_ascii=True), encoding="utf-8")
+        res = check_locales_dir(d)
+        joined = "\n".join(res.errors)
+        assert "placeholder mismatch" in joined, joined
+        assert "\u202e" not in joined, "raw RLO leaked into placeholder diagnostics"
+        assert "\x1b" not in joined, "raw ANSI escape leaked into placeholder diagnostics"
+        assert "x" * 200 not in joined, "unbounded placeholder name leaked into diagnostics"
+        assert "\\u202e" in joined and "\\u001b" in joined, joined
+
+    # 14. Directory named en-GB.json is rejected cleanly by S_ISREG
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        _write_json(d / "en-US.json", _make_en_us())
+        (d / "en-GB.json").mkdir()
+        res = check_locales_dir(d)
+        assert any("non-regular file entries are not allowed" in e for e in res.errors), res.errors
 
     print("check_locales.py self-test: PASS")
 
