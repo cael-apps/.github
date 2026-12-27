@@ -76,10 +76,31 @@ Non-WebView native Rust GUIs are **exempt** from CSS custom property files and [
 
 ## 4. Typography, Density & Geometry
 
-Prefer native platform font stacks with **zero bundled UI webfont bloat** (embed webfonts only for specialized rendering such as math):
+Every CaelApp ships with bundled, offline-first **Atkinson Hyperlegible Next** and **Atkinson Hyperlegible Mono** variable `.woff2` fonts (SIL OFL 1.1, weights `200 800`, upright + italic) served via `/cael/fonts/...` from `cael-ui`:
 
-- **UI Sans (`--body-font`):** `"Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif`
-- **Monospace (`--code-font`):** `"Cascadia Mono", "Consolas", "Courier New", monospace`
+```css
+--ui-font: "Atkinson Hyperlegible Next", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+--body-font: var(--ui-font);
+--content-font: var(--ui-font);
+--code-font: "Atkinson Hyperlegible Mono", "Cascadia Mono", "Consolas", "Courier New", monospace;
+```
+
+- **Native fallback scripts (`MUST`):** Keep OS native fallback families immediately after Atkinson so non-Latin scripts (Arabic, Cyrillic extensions, CJK, Devanagari, Thai, etc.) render cleanly with zero tofu. Keep `font-src 'self'` (or the app's custom protocol origin) with zero external requests and zero telemetry.
+- **Separate UI vs. Content font (`MUST`):**
+  - Chrome-only apps (`CaelDIR`, `CaelJSON`, `CaelCSV`, `CaelBit`) expose **UI Font** and **Monospace Font** in **Preferences → Appearance** via the shared `CaelUI` helper.
+  - Document/text-rendering apps (`CaelMark` and any future text-rendering app) **MUST** configure **UI Font** (`--ui-font`), **Content / Reading Font** (`--content-font` / `--body-font`), and **Monospace / Code Font** (`--code-font`) separately.
+  - Standalone HTML exports (`--export-html`) **MUST** remain lightweight using CSS font stacks only (never base64-embed multi-MB `.woff2` files by default).
+- **Custom CSS & theme specificity:** When a font preference is `"default"`, JS **MUST** call `style.removeProperty(...)` rather than setting Atkinson inline, so `custom.css` and user `.css` themes overriding `--ui-font` / `--body-font` / `--content-font` / `--code-font` take effect without `!important`.
+- **Portable drop-in `fonts/` folders & security invariants (`MUST`):**
+  - Directories (app-specific overrides shared on `(family, weight, style)`):
+    - Windows: `%APPDATA%\Cael\fonts\` (shared) and `%APPDATA%\Cael\Cael<Tool>\fonts\` (app)
+    - Linux: `~/.config/cael/fonts/` (shared) and `~/.config/cael/cael<tool>/fonts/` (app)
+  - Directory hardening: Reuse `cael_core::util::ensure_safe_dir` / `ensure_safe_shared_dir` (reject UNC/device paths, NTFS ADS colons, symlinks/reparse points, and multi-hop symlink traversal before and after `create_dir_all`).
+  - Strict extension allowlist (`.woff2`, `.ttf`, `.otf` only — reject `.svg`, `.eot`, `.woff`, scripts, and unknown extensions) and magic-byte verification (`wOF2`, `\x00\x01\x00\x00`, `true`, `OTTO`).
+  - Resource caps: 8 MiB per file, 32 files per directory, 64 files total, 64 MiB total in memory.
+  - Family-name sanitization via `cael_core::fonts::sanitize_font_family` (length cap, strip control and BiDi override/isolate characters, forbid `;`, `{`, `}`, `\`, quotes, `<`, `>`, `` ` ``, `/*`, `*/`). Apply in JS exclusively via `style.setProperty` / `FontFace` / safe DOM APIs.
+  - Opaque serving route: serve drop-in font bytes strictly via opaque allowlisted IDs (`/cael/user-fonts/<id>`) with `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and `font-src 'self'`. Never expose `file://` URLs or full local paths in IPC, warnings, logs, or UI.
+- **Lazy system enumeration:** Discover OS fonts lazily when Preferences opens (`cael_core::fonts::list_system_fonts`: DirectWrite `IDWriteFactory` + `IsMonospacedFont()` on Windows; `fc-list` on Linux) — zero startup cost.
 - **Tabular figures (`SHOULD`):** Apply `font-variant-numeric: tabular-nums` to counters, zoom percentages, line numbers, numeric table columns, and performance metrics so live updates do not jitter layout.
 - **Density & Spacing Baseline (`SHOULD`):**
 

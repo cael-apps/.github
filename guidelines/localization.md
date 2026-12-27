@@ -96,6 +96,7 @@ Leave the following product names, license/platform names, formats, encodings, a
 | Encodings & Line Endings | `UTF-8`, `BOM`, `CRLF`, `LF` |
 | Engines & Tooling | `KaTeX`, `Mermaid`, `Mica`, `Rhai`, `Cheat Engine`, `MCP`, `CLI`, `URL` |
 | Color Themes | `Catppuccin`, `Dracula`, `GitHub`, `Gruvbox`, `Nord`, `One Dark`, `Paper`, `Sepia`, `Solarized`, `Tokyo Night`, and all user custom `.css` themes |
+| Fonts & Licenses | `Atkinson Hyperlegible Next`, `Atkinson Hyperlegible Mono`, `Atkinson Hyperlegible`, `SIL OFL 1.1` |
 
 Built-in functional theme names **Default** (`common.theme.default`) and **High Contrast** (`common.theme.high_contrast`) **ARE** translated via `window.CaelUI.themeDisplayName(theme)` (unless overridden by a user custom `.css` file with `is_user: true`). Color Theme pickers pin `default` first and sort remaining themes within built-in/custom groups via `window.CaelUI.orderThemes(themes)`.
 
