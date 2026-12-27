@@ -196,3 +196,14 @@ python3 -I scripts/ci/check_locales.py --strict locales/
 
 - **Default PR mode (hard-fail, exit `1`):** invalid UTF-8/BOM/JSON, duplicate keys, symlinks, invalid `_meta`, `_meta.code != stem`, cyclic/over-deep `_meta.fallback`, placeholder mismatches, missing required CLDR plural categories on pluralized keys, orphan keys not in `en-US`, type mismatches (string vs. plural object), forbidden BiDi override/isolate controls (raw or JSON-escaped), disallowed HTML-like tags, files > 512 KiB, directories > 64 `.json` files, keys > 5,000, key > 128 chars, or value > 4,096 chars. Missing keys in non-`en-US` base locales emit **warnings** (exit `0`).
 - **`--strict` mode (waves & releases):** additionally hard-fails if any of the 40 full base locales (anything outside the 7 sparse regional deltas) is missing any `en-US` key. Sparse regional deltas (`en-GB`, `en-CA`, `en-AU`, `es-419`, `fr-CA`, `de-CH`, `pt-PT`) are permitted to omit keys in both modes.
+
+---
+
+## 11. AI-Translation Disclosure & Community Fixes
+
+Because non-English built-in catalogs start as AI translations that pass automated structural checks rather than native-speaker editorial review, every repository shipping `locales/` **SHOULD**:
+
+- Include `locales/README.md` copied from [`templates/locales-README.md`](../templates/locales-README.md) (replacing `<app>` and `Cael<Tool>` / `cael<tool>` placeholders as appropriate).
+- Add a one-sentence disclosure and link to `locales/README.md` under the root `README.md`'s **Localization** section noting that non-English built-in catalogs were initially AI-translated and welcoming native-speaker corrections via issues, PRs, or local drop-in overrides.
+
+Build scripts (`build.rs`), runtime drop-in loaders, and `check_locales.py` **MUST** strictly filter to `*.json` so `locales/README.md` is never compiled into the binary or treated as a malformed locale catalog.
