@@ -81,7 +81,7 @@ Pluralized entries use JSON objects keyed by CLDR cardinal categories (`zero`, `
 - Escape literal braces as `{{` and `}}`.
 - For plain string keys, placeholder sets **MUST** match `en-US` exactly.
 - For pluralized keys, the `other` branch's placeholders **MUST** match `en-US`'s `other` branch exactly; optional non-`other` branches (`zero`, `one`, `two`, `few`, `many`) **MUST** use a subset of `en-US`'s `other` placeholders (allowing natural forms like Arabic `"zero": "لا توجد عناصر"` without `{count}`).
-- For `CaelI18n.t(key, vars)` plural selection, `vars.count` **MUST** be a raw finite number (never a pre-formatted string returned by `CaelI18n.formatNumber()`). Non-finite counts fall back to `other`.
+- For `CaelI18n.t(key, vars)` plural selection, `vars.count` **MUST** be a raw finite number (never a pre-formatted string returned by `CaelI18n.formatNumber()`). Non-finite counts fall back to `other`. After selecting the CLDR category, `CaelI18n.t` automatically formats `{count}` with `Intl.NumberFormat(activeLocale)` (without mutating `vars`).
 
 ---
 
@@ -170,6 +170,7 @@ The default built-in roster comprises **40 full base locales + 7 sparse regional
 ## 9. Preferences → Language UX Contract
 
 - `AppConfig` stores `language: String` (default `"system"`; invalid values sanitize back to `"system"`).
+- **Category ordering:** The **Language** tab **MUST** be sorted alphabetically alongside all other Preferences categories by localized display label (`Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })`), matching [`form-and-interaction.md`](form-and-interaction.md#preferences-modal-must-tier-2a).
 - OS locale detection uses `GetUserDefaultLocaleName` on Windows and `LC_ALL` → `LC_MESSAGES` → `LANG` → `LANGUAGE` on Linux/Unix (normalizing POSIX `xx_YY.UTF-8@mod` to BCP 47 and ignoring `C` / `POSIX`).
 - **Selector:** `System default (<Resolved Native Name>)` followed by all built-in and custom drop-in locales in native script, badged `(Custom)` or `(Modified)` when user-provided.
 - **Actions:** `Open Locales Folder`, `Export Translation Template…` (key `common.prefs.language.export_template`), `Export Current Locale…`, and `Reload Locales`.

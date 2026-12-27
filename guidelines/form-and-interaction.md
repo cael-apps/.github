@@ -57,15 +57,16 @@ Native OS message boxes (`MessageBoxW`, `rfd::MessageDialog`) ignore Dark mode a
 *(Native OS file pickers — Open / Save As / Folder dialogs — remain platform-native.)*
 
 ### Preferences Modal (`MUST`, Tier 2A)
-Use a left-sidebar category list (`aria-current="page"` on active item) opened via **`Ctrl+,`** or menu. Keep categories in this canonical order, omitting any that do not apply:
+Use a left-sidebar category list (`aria-current="page"` on active item) opened via **`Ctrl+,`** or menu. **Sort sidebar categories alphabetically by their localized display label** using `Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })` (handled automatically by `cael-ui`'s `openPrefsModal` / `orderPrefsCategories`). Include only the categories that apply:
 
-1. **Appearance** — Theme mode (`System` / `Light` / `Dark`), Color Theme picker, Boost UI Contrast (WCAG 2.1 AA)
-2. **[App-Specific Content]** — e.g., `Reading & Fonts`, `Editor`, `Table Defaults`
-3. **Behavior** — Default view mode, tab behavior, titlebar path mode, session restore, scroll memory
-4. **Performance** — GPU hardware acceleration toggle (Tier 3), modal backdrop blur toggle (default off), inactive tab eviction, opt-in status-bar RAM metrics
-5. **Security** — Strict Offline Mode, external link confirmation, ephemeral WebView profile toggle, Clear History & Recent Files
-6. **[Print / Export]** — Only when app prints or exports formatted output
-7. **Windows** / **Desktop** — Per-user file/MIME association toggle (label adapts to OS)
+- **Appearance** — Theme mode (`System` / `Light` / `Dark`), Color Theme picker, Boost UI Contrast (WCAG 2.1 AA)
+- **Behavior** — Default view mode, tab behavior, titlebar path mode, session restore, scroll memory
+- **Language** — Display language picker (`System default (<Native Name>)` + built-in and drop-in locales), Open Locales Folder, Export Translation Template…, Export Current Locale…, Reload Locales (`cael-ui` `buildLanguagePrefsCategory`)
+- **Performance** — GPU hardware acceleration toggle (Tier 3), modal backdrop blur toggle (default off), inactive tab eviction, opt-in status-bar RAM metrics
+- **Security** — Strict Offline Mode, external link confirmation, ephemeral WebView profile toggle, Clear History & Recent Files
+- **Print / Export** — Only when app prints or exports formatted output
+- **Windows / Desktop** — Per-user file/MIME association toggle (label adapts to OS)
+- **App-Specific Categories** — e.g., `Reading & Fonts`, `Editor`, `Table Defaults`
 
 ### About Modal (`MUST`, Tier 2A)
 Include the app icon, display name (`Cael<Tool>`), version badge, concise one-line description, repository and license links, and (if the app supports updates — **Tier 3 `SHOULD`**) an opt-in **Check for Updates…** button. Never check for updates automatically on open.
