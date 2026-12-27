@@ -113,10 +113,19 @@ fn generate_builtin_themes(manifest_dir: &Path, out_dir: &Path) {
 
 ## User Overrides
 
-When Tier 3 custom theming is enabled, load user-provided themes and overrides from the app's config directory (with sanitized theme IDs and a **2 MB** read cap):
+When Tier 3 custom theming is enabled, load user-provided themes from both the shared publisher folder and the app-specific config directory (precedence: **`app > shared > built-in`**), plus optional app-level `custom.css`:
 
-- **Windows:** `%APPDATA%\Cael\Cael<Tool>\themes\*.css` and `custom.css`
-- **Linux:** `~/.config/cael/cael<tool>/themes/*.css` and `custom.css`
+- **Windows (app):** `%APPDATA%\Cael\Cael<Tool>\themes\*.css` and `custom.css`
+- **Windows (shared):** `%APPDATA%\Cael\themes\*.css`
+- **Linux (app):** `~/.config/cael/cael<tool>/themes/*.css` and `custom.css`
+- **Linux (shared):** `~/.config/cael/themes/*.css`
+
+### Hardening & Limits
+
+- **Filename stems:** ASCII slugs matching `[a-z0-9_-]` (1–64 characters); OS junk (`desktop.ini`, `thumbs.db`, `.DS_Store`) and `README.md` are silently ignored.
+- **Validation:** Pre-open UNC/device, NTFS ADS colon, symlink, and reparse-point checks; strict UTF-8; BiDi/control characters stripped from `/* @name: ... */` (first 5 lines, max 64 chars) and basename-only warnings.
+- **Resource caps:** **2 MiB** per `.css` file, **32** loaded files per folder, **64** total across shared + app, **256** scanned entries per folder, and **32** surfaced warnings.
+- **UI controls:** Standardized **Open Themes Folder**, optional **Open `custom.css`**, **Export Current Theme…** (atomic write with `(Custom)` display name), and **Reload Themes** controls with inline status and warning diagnostics.
 
 ## Verification
 

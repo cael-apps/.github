@@ -41,10 +41,12 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 | Windows config dir | `%APPDATA%\Cael\Cael<Tool>\` | `%APPDATA%\Cael\CaelMark\` |
 | Windows drop-in locales (app / shared) | `%APPDATA%\Cael\Cael<Tool>\locales\` / `%APPDATA%\Cael\locales\` | `%APPDATA%\Cael\CaelMark\locales\` |
 | Windows drop-in fonts (app / shared) | `%APPDATA%\Cael\Cael<Tool>\fonts\` / `%APPDATA%\Cael\fonts\` | `%APPDATA%\Cael\CaelMark\fonts\` |
+| Windows drop-in themes (app / shared) | `%APPDATA%\Cael\Cael<Tool>\themes\` / `%APPDATA%\Cael\themes\` | `%APPDATA%\Cael\CaelMark\themes\` |
 | Windows cache / WebView2 dir | `%LOCALAPPDATA%\Cael\Cael<Tool>\WebView2` | `%LOCALAPPDATA%\Cael\CaelMark\WebView2` |
 | Linux config dir | `~/.config/cael/cael<tool>/` | `~/.config/cael/caelmark/` |
 | Linux drop-in locales (app / shared) | `~/.config/cael/cael<tool>/locales/` / `~/.config/cael/locales/` | `~/.config/cael/caelmark/locales/` |
 | Linux drop-in fonts (app / shared) | `~/.config/cael/cael<tool>/fonts/` / `~/.config/cael/fonts/` | `~/.config/cael/caelmark/fonts/` |
+| Linux drop-in themes (app / shared) | `~/.config/cael/cael<tool>/themes/` / `~/.config/cael/themes/` | `~/.config/cael/caelmark/themes/` |
 | Linux data / WebKit dir | `~/.local/share/cael/cael<tool>/WebKit` | `~/.local/share/cael/caelmark/WebKit` |
 | Linux desktop entry | `cael<tool>.desktop` | `caelmark.desktop` |
 

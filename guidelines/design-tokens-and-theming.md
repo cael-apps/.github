@@ -130,7 +130,9 @@ Every CaelApp ships with bundled, offline-first **Atkinson Hyperlegible Next** a
   - Automated CI contrast integrity test verifying `>= 4.5:1` across all 10 required foreground/background pairs in both Light and Dark modes (plus `text/find-bg >= 4.5:1` on `high-contrast`).
 - **Tier 3 (`SHOULD`):**
   - Ship all 12 built-in themes from [`templates/themes/`](../templates/themes/) (`Default`, `Catppuccin`, `Dracula`, `GitHub`, `Gruvbox`, `High Contrast`, `Nord`, `One Dark`, `Paper`, `Sepia`, `Solarized`, `Tokyo Night`).
-  - Load user themes from `<config_dir>/themes/*.css` (`/* @name: Display Name */` header in first 5 lines; sanitized ASCII theme ID `[a-z0-9_-]`; **2 MB** max read cap) plus optional `<config_dir>/custom.css` override.
+  - Load drop-in user themes from both the shared publisher directory (`%APPDATA%\Cael\themes\` / `~/.config/cael/themes/`) and the app-specific directory (`<config_dir>/themes/`), with precedence **`app > shared > built-in`**, plus optional `<config_dir>/custom.css` override.
+  - Enforce pre-open directory/file hardening (reject UNC/device paths, NTFS ADS colons, symlinks, and reparse points), ignored OS junk (`desktop.ini`, `thumbs.db`, `.DS_Store`, `README.md`), strict UTF-8, ASCII slug stems (`[a-z0-9_-]`, 1–64 chars), resource caps (**2 MiB** per file, **32** files/dir, **64** total, **256** scanned entries, **32** warnings), BiDi/control-stripped `/* @name: Display Name */` headers (first 5 lines, max 64 chars), and basename-only BiDi-stripped load warnings (`shared/<file>` / `app/<file>`).
+  - Expose standardized **Preferences → Appearance** controls (`Open Themes Folder`, optional `Open custom.css`, `Export Current Theme…`, `Reload Themes`, inline `#pref-themes-status`, and `#pref-themes-warnings`) backed by `cael_core::themes` and `window.CaelUI.buildThemeActionsSection`.
 - **App Signature Theme (`MAY`):**
   - An app **MAY** add **one** optional bonus theme derived from its signature icon accent color. It **MUST NOT** replace `Default` as the out-of-the-box theme.
 
