@@ -174,6 +174,7 @@ The default built-in roster comprises **40 full base locales + 7 sparse regional
 
 - `AppConfig` stores `language: String` (default `"system"`; invalid values sanitize back to `"system"`).
 - **Category ordering:** The **Language** tab **MUST** be sorted alphabetically alongside all other Preferences categories by localized display label (`Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })`), matching [`form-and-interaction.md`](form-and-interaction.md#preferences-modal-must-tier-2a).
+- **Tab icon:** The **Language** sidebar tab displays the shared globe icon (`CaelUI.ICONS.globe`) so users can spot the language selector visually regardless of the active UI language.
 - OS locale detection uses `GetUserDefaultLocaleName` on Windows and `LC_ALL` → `LC_MESSAGES` → `LANG` → `LANGUAGE` on Linux/Unix (normalizing POSIX `xx_YY.UTF-8@mod` to BCP 47 and ignoring `C` / `POSIX`).
 - **Selector:** `System default (<Resolved Native Name>)` followed by all built-in and custom drop-in locales in native script, badged `(Custom)` or `(Modified)` when user-provided.
 - **Actions:** `Open Locales Folder`, `Export Translation Template…` (key `common.prefs.language.export_template`), `Export Current Locale…`, and `Reload Locales`.
