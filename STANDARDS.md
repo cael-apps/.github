@@ -51,7 +51,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 | Linux desktop entry | `cael<tool>.desktop` | `caelmark.desktop` |
 
 - **Alphabetical org catalogs:** Organization-wide application lists (including `profile/README.md` and handbook tables/lists) **MUST** be kept alphabetized by display name (`CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`, `CaelMark`, …). Preferences sidebar categories and alphabetizable Preferences pickers (languages, color themes, fonts) **MUST** be sorted alphabetically for the active locale via `Intl.Collator`.
-- **Org profile catalog icons (`profile/README.md`):** Every GUI application row in `.github/profile/README.md`'s `## Applications` table **MUST** include its `28×28` px squircle icon (`alt=""`) in a centered leading column (`| :---: |`), referencing the tracked `icon-128.png` on the repository's `main` branch (`https://raw.githubusercontent.com/cael-apps/<repo>/main/assets/icon-128.png`, or `app/icons/icon-128.png` for Tauri apps). CLI/TUI tools without an app icon leave the leading cell blank.
+- **Org profile catalog icons (`profile/README.md`):** Every GUI application row in `.github/profile/README.md`'s `## Applications` table **MUST** display its `48×48` px squircle icon (`alt=""`) stacked above the bold linked app name inside the centered `App` column (`| :---: |`, `[<img src="..." width="48" height="48" alt=""><br>**Cael<Tool>**](...)`), referencing the tracked `icon-128.png` on the repository's `main` branch (`https://raw.githubusercontent.com/cael-apps/<repo>/main/assets/icon-128.png`, or `app/icons/icon-128.png` for Tauri apps). CLI/TUI tools without an app icon omit the image and `<br>`.
 
 ---
 

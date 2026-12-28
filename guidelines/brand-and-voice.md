@@ -24,7 +24,7 @@ Follow the canonical conventions in [`STANDARDS.md` Section 3](../STANDARDS.md#3
 - **Winget identifier:** `Cael.Cael<Tool>` (e.g., `Cael.CaelMark`).
 - **Runtime paths:** Nested under `Cael\Cael<Tool>\` on Windows (`%APPDATA%` / `%LOCALAPPDATA%`) and `cael/cael<tool>/` on Linux (`~/.config` / `~/.local/share`).
 - **Alphabetical org catalogs:** Organization-wide application lists (including `.github/profile/README.md` and cross-app lists in handbook docs) **MUST** be kept alphabetized by display name (`CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`, `CaelMark`, …).
-- **Org profile catalog icons:** Every GUI application row in `.github/profile/README.md`'s `## Applications` table **MUST** display its `28×28` px squircle icon (`alt=""`) in a centered leading column (`| :---: |`), pulling `icon-128.png` from the repository's `main` branch (`assets/icon-128.png`, or `app/icons/icon-128.png` for Tauri apps). CLI/TUI tools without an app icon leave the leading cell blank.
+- **Org profile catalog icons:** Every GUI application row in `.github/profile/README.md`'s `## Applications` table **MUST** display its `48×48` px squircle icon (`alt=""`) stacked above the bold linked app name inside the centered `App` column (`| :---: |`, `[<img src="..." width="48" height="48" alt=""><br>**Cael<Tool>**](...)`), pulling `icon-128.png` from the repository's `main` branch (`assets/icon-128.png`, or `app/icons/icon-128.png` for Tauri apps). CLI/TUI tools without an app icon omit the image and `<br>`.
 
 Apps **MUST NOT** store preferences, caches, or logs directly at the root of `%APPDATA%`, `%LOCALAPPDATA%`, `~/.config`, or `~/.local/share` outside the `Cael`/`cael` publisher folder.
 

@@ -10,13 +10,13 @@ Fast, single-binary, offline-first, security-hardened native desktop application
 
 ## Applications
 
-| | App | Description | Status |
-| :---: | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/cael-apps/caelbit/main/app/icons/icon-128.png" width="28" height="28" alt=""> | [**CaelBit**](https://github.com/cael-apps/caelbit) | Fast, offline memory scanner and table editor for single-player PC games with pointer scanning, Rhai extensions, and opt-in local Claude MCP | Public (`v0.18.0`) |
-| <img src="https://raw.githubusercontent.com/cael-apps/caelcsv/main/assets/icon-128.png" width="28" height="28" alt=""> | [**CaelCSV**](https://github.com/cael-apps/caelcsv) | Fast, offline CSV, TSV & delimited-table viewer, spreadsheet-lite editor, filterable grid, column profiler, and formula-safe exporter | Public (`v0.3.0`) |
-| <img src="https://raw.githubusercontent.com/cael-apps/caeldir/main/assets/icon-128.png" width="28" height="28" alt=""> | [**CaelDIR**](https://github.com/cael-apps/caeldir) | Fast, offline disk usage analyzer with interactive treemap, expandable folder tree, and extension breakdown | Public (`v0.3.0`) |
-| <img src="https://raw.githubusercontent.com/cael-apps/caeljson/main/assets/icon-128.png" width="28" height="28" alt=""> | [**CaelJSON**](https://github.com/cael-apps/caeljson) | Fast, offline JSON, JSONL & NDJSON viewer, tree explorer, JSONPath inspector, and editor | Public (`v0.3.0`) |
-| <img src="https://raw.githubusercontent.com/cael-apps/caelmark/main/assets/icon-128.png" width="28" height="28" alt=""> | [**CaelMark**](https://github.com/cael-apps/caelmark) | Fast, offline Markdown viewer and editor with live split preview, syntax highlighting, math equations, diagrams, diff, link audit, slide deck, and PDF/HTML export | Public (`v0.17.0`) |
+| App | Description | Status |
+| :---: | --- | --- |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelbit/main/app/icons/icon-128.png" width="48" height="48" alt=""><br>**CaelBit**](https://github.com/cael-apps/caelbit) | Fast, offline memory scanner and table editor for single-player PC games with pointer scanning, Rhai extensions, and opt-in local Claude MCP | Public (`v0.18.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelcsv/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelCSV**](https://github.com/cael-apps/caelcsv) | Fast, offline CSV, TSV & delimited-table viewer, spreadsheet-lite editor, filterable grid, column profiler, and formula-safe exporter | Public (`v0.3.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caeldir/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelDIR**](https://github.com/cael-apps/caeldir) | Fast, offline disk usage analyzer with interactive treemap, expandable folder tree, and extension breakdown | Public (`v0.3.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caeljson/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelJSON**](https://github.com/cael-apps/caeljson) | Fast, offline JSON, JSONL & NDJSON viewer, tree explorer, JSONPath inspector, and editor | Public (`v0.3.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelmark/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelMark**](https://github.com/cael-apps/caelmark) | Fast, offline Markdown viewer and editor with live split preview, syntax highlighting, math equations, diagrams, diff, link audit, slide deck, and PDF/HTML export | Public (`v0.17.0`) |
 
 ## Shared Libraries
 
