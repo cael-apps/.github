@@ -9,7 +9,7 @@ For voice, capitalization, and About-dialog microcopy rules, see [`brand-and-voi
 ## 1. Core Principles
 
 - **Offline-first & zero network:** All built-in catalogs are compiled into the binary (minified and gzip-compressed via `flate2` / `miniz_oxide`). Apps **MUST NOT** fetch language packs or translation updates over the network.
-- **Lazy loading:** Only the active locale and its fallback chain are decompressed at runtime. Apps **MUST NOT** decompress or parse all 47 embedded locales at startup.
+- **Lazy loading:** Only the active locale and its fallback chain are decompressed at runtime. Apps **MUST NOT** decompress or parse all 66 embedded locales at startup.
 - **Zero third-party JS runtimes:** Browser/WebView formatting uses native `Intl.PluralRules`, `Intl.NumberFormat`, and `Intl.DateTimeFormat` through `window.CaelI18n`.
 - **Untrusted drop-in posture:** User-supplied `.json` catalogs are untrusted input and **MUST** be rendered exclusively via safe DOM APIs (`textContent` / `setAttribute`) — never `innerHTML`.
 
@@ -70,10 +70,12 @@ Pluralized entries use JSON objects keyed by CLDR cardinal categories (`zero`, `
 
 | Required Categories | Languages (in Default Roster) |
 | --- | --- |
-| `other` *(1 form)* | `ja`, `ko`, `zh-CN`, `zh-TW`, `vi`, `th`, `id`, `yo` |
-| `one`, `other` *(2 forms)* | `en-*`, `es-*`, `fr-*`, `de-*`, `pt-*`, `ht`, `nl`, `it`, `fi`, `sv`, `nb`, `da`, `tr`, `el`, `hu`, `ca`, `bg`, `et`, `fa`, `sw`, `af`, `am`, `ha`, `hi` |
-| `one`, `few`, `other` *(3 forms)* | `hr`, `ro` |
+| `other` *(1 form)* | `ja`, `ko`, `zh-CN`, `zh-TW`, `vi`, `th`, `id`, `ms`, `yo` |
+| `one`, `other` *(2 forms)* | `en-*`, `es-*`, `fr-*`, `de-*`, `pt-*`, `ht`, `nl`, `it`, `fi`, `sv`, `nb`, `da`, `tr`, `el`, `hu`, `ca`, `bg`, `et`, `sq`, `is`, `eu`, `gl`, `ka`, `az`, `kk`, `fa`, `ur`, `sw`, `af`, `am`, `ha`, `hi`, `bn`, `ta`, `te`, `mr`, `gu`, `pa`, `fil` |
+| `one`, `few`, `other` *(3 forms)* | `hr`, `sr`, `ro` |
+| `zero`, `one`, `other` *(3 forms)* | `lv` |
 | `one`, `few`, `many`, `other` *(4 forms)* | `uk`, `pl`, `cs`, `sk`, `lt` |
+| `one`, `two`, `few`, `other` *(4 forms)* | `sl` |
 | `zero`, `one`, `two`, `few`, `many`, `other` *(6 forms)* | `ar` |
 
 ### Interpolation & Placeholder Parity
@@ -117,7 +119,7 @@ Built-in functional theme names **Default** (`common.theme.default`) and **High 
 
 ## 6. RTL Layout, Logical CSS & Content Panes
 
-- **Chrome direction:** `<html>` receives `lang="{bcp47}" dir="{ltr|rtl}"` (clamped strictly to `"ltr"` or `"rtl"`). App chrome (toolbars, sidebars, menus, modals, Preferences, About, status bar, dialogs) flips to `dir="rtl"` for `ar` and `fa`.
+- **Chrome direction:** `<html>` receives `lang="{bcp47}" dir="{ltr|rtl}"` (clamped strictly to `"ltr"` or `"rtl"`). App chrome (toolbars, sidebars, menus, modals, Preferences, About, status bar, dialogs) flips to `dir="rtl"` for `ar`, `fa`, and `ur`.
 - **Logical CSS properties:** Chrome stylesheets **MUST** use logical directional properties (`margin-inline-*`, `padding-inline-*`, `border-inline-*`, `inset-inline-*`, `text-align: start` / `end`) instead of physical `left`/`right` properties.
 - **Directional icons & isolates:** Mirror directional icons (chevrons, arrows) under `[dir="rtl"]`. Wrap embedded technical strings (paths, URLs, code snippets, version pills) in `.cael-ltr-isolate` (`direction: ltr; unicode-bidi: isolate;`).
 - **Structured technical panes stay LTR:** `CaelJSON` tree and raw editor, `CaelCSV` data grid/columns, `CaelBit` hex dump/memory/scan tables, `CaelMark` raw editor, diff panes, and fenced code blocks **MUST** remain explicitly `dir="ltr"`.
@@ -132,7 +134,7 @@ Both `cael-i18n` / `cael-core::i18n` and `check_locales.py` enforce these limits
 | Limit | Value | Purpose |
 | --- | --- | --- |
 | Max drop-in file size | `512 KiB` (`524,288` bytes) | Bound disk reads and JSON parse memory |
-| Max `.json` files per directory | `64` | Bound directory scan and dropdown construction |
+| Max `.json` files per directory | `128` | Bound directory scan and dropdown construction |
 | Max keys per catalog | `5,000` | Prevent oversized maps |
 | Max key length | `128` Unicode chars | Bound map keys and diagnostics |
 | Max string value length | `4,096` Unicode chars | Bound rendering and allocation |
@@ -147,20 +149,22 @@ Both `cael-i18n` / `cael-core::i18n` and `check_locales.py` enforce these limits
 
 ---
 
-## 8. Default 47-Locale Roster (Excluding `ru` & `he`)
+## 8. Default 66-Locale Roster (Excluding `ru` & `he`)
 
-The default built-in roster comprises **40 full base locales + 7 sparse regional delta flavors** (47 total). Russian (`ru`) and Hebrew (`he`) are explicitly **excluded** from the default roster.
+The default built-in roster comprises **59 full base locales + 7 sparse regional delta flavors** (66 total). Russian (`ru`) and Hebrew (`he`) are explicitly **excluded** from the default roster.
 
 - **Wave 1 Validation Seed (5):** `en-US` *(base)*, `en-GB` *(delta)*, `ar` *(RTL, 6-form plural)*, `uk` *(4-form plural)*, `ja` *(CJK, 1-form plural)*.
-- **Full Pack (47 total):**
+- **Full Pack (66 total):**
   - **Americas / English / Western pairs:** `en-US` *(base)*, `en-GB` *(delta)*, `en-CA` *(delta)*, `en-AU` *(delta → `en-GB`)*, `es-ES`, `es-419` *(delta)*, `fr-FR`, `fr-CA` *(delta)*, `de-DE`, `de-CH` *(delta)*, `pt-BR`, `pt-PT` *(delta)*, `ht`
-  - **Europe:** `uk`, `pl`, `nl`, `it`, `fi`, `sv`, `nb` *(alias `no`)*, `da`, `cs`, `tr`, `el`, `hu`, `ro`, `ca`, `sk`, `bg`, `hr`, `lt`, `et`
-  - **Middle East (RTL):** `ar`, `fa`
+  - **Europe:** `uk`, `pl`, `nl`, `it`, `fi`, `sv`, `nb` *(alias `no`)*, `da`, `cs`, `tr`, `el`, `hu`, `ro`, `ca`, `sk`, `bg`, `hr`, `sr` *(Cyrillic)*, `sl`, `lt`, `lv`, `et`, `sq`, `is`, `eu`, `gl`
+  - **Caucasus & Central Asia:** `ka`, `az`, `kk`
+  - **Middle East & South Asia (RTL):** `ar`, `fa`, `ur`
   - **Africa:** `sw`, `af`, `am`, `ha`, `yo`
-  - **Asia:** `ja`, `ko`, `zh-CN` *(alias `zh-Hans`)*, `zh-TW` *(alias `zh-Hant`)*, `hi`, `id`, `vi`, `th`
+  - **Asia & Pacific:** `ja`, `ko`, `zh-CN` *(alias `zh-Hans`)*, `zh-TW` *(alias `zh-Hant`)*, `hi`, `bn`, `ta`, `te`, `mr`, `gu`, `pa` *(Gurmukhi)*, `id`, `ms`, `fil` *(alias `tl`)*, `vi`, `th`
 
 ### Canonical Aliases & Regional Fallback Chains
 - `no`, `no-*` → `nb`
+- `tl`, `tl-*` → `fil`
 - `zh`, `zh-Hans`, `zh-SG` → `zh-CN`
 - `zh-Hant`, `zh-HK`, `zh-MO` → `zh-TW`
 - `en-AU` (and `en-NZ`, `en-IE`, `en-ZA`, `en-IN`, `en-SG`, bare `en`) → `en-GB` → `en-US`
@@ -194,8 +198,8 @@ python3 -I scripts/ci/check_locales.py locales/
 python3 -I scripts/ci/check_locales.py --strict locales/
 ```
 
-- **Default PR mode (hard-fail, exit `1`):** invalid UTF-8/BOM/JSON, duplicate keys, symlinks, invalid `_meta`, `_meta.code != stem`, cyclic/over-deep `_meta.fallback`, placeholder mismatches, missing required CLDR plural categories on pluralized keys, orphan keys not in `en-US`, type mismatches (string vs. plural object), forbidden BiDi override/isolate controls (raw or JSON-escaped), disallowed HTML-like tags, files > 512 KiB, directories > 64 `.json` files, keys > 5,000, key > 128 chars, or value > 4,096 chars. Missing keys in non-`en-US` base locales emit **warnings** (exit `0`).
-- **`--strict` mode (waves & releases):** additionally hard-fails if any of the 40 full base locales (anything outside the 7 sparse regional deltas) is missing any `en-US` key. Sparse regional deltas (`en-GB`, `en-CA`, `en-AU`, `es-419`, `fr-CA`, `de-CH`, `pt-PT`) are permitted to omit keys in both modes.
+- **Default PR mode (hard-fail, exit `1`):** invalid UTF-8/BOM/JSON, duplicate keys, symlinks, invalid `_meta`, `_meta.code != stem`, cyclic/over-deep `_meta.fallback`, placeholder mismatches, missing required CLDR plural categories on pluralized keys, orphan keys not in `en-US`, type mismatches (string vs. plural object), forbidden BiDi override/isolate controls (raw or JSON-escaped), disallowed HTML-like tags, files > 512 KiB, directories > 128 `.json` files, keys > 5,000, key > 128 chars, or value > 4,096 chars. Missing keys in non-`en-US` base locales emit **warnings** (exit `0`).
+- **`--strict` mode (waves & releases):** additionally hard-fails if any of the 59 full base locales (anything outside the 7 sparse regional deltas) is missing any `en-US` key. Sparse regional deltas (`en-GB`, `en-CA`, `en-AU`, `es-419`, `fr-CA`, `de-CH`, `pt-PT`) are permitted to omit keys in both modes.
 
 ---
 

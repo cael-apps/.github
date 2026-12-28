@@ -83,7 +83,7 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 - [ ] No-admin per-user desktop association (`HKCU\Software\Classes` / XDG `.desktop` + `xdg-mime`) + `--register`/`--unregister`.
 - [ ] Always-on-Top (`Ctrl+Shift+P`), monitor-clamped geometry restore, drag-and-drop open, Focus/Zen mode (`Ctrl+Alt+Z`).
 - [ ] Light + Dark README screenshots captured with current branding and synthetic fixtures.
-- [ ] Full 47-locale built-in pack (excluding `ru` and `he`) validated with `scripts/ci/check_locales.py --strict`, plus Preferences → Language drop-in actions and live switching per [`localization.md`](localization.md).
+- [ ] Full 66-locale built-in pack (59 full base + 7 sparse regional deltas, 3 RTL: `ar`, `fa`, `ur`; excluding `ru` and `he`) validated with `scripts/ci/check_locales.py --strict`, plus Preferences → Language drop-in actions and live switching per [`localization.md`](localization.md).
 
 ---
 

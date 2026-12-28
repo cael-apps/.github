@@ -20,7 +20,7 @@ Fast, single-binary, offline-first, security-hardened native desktop application
 
 ## Shared Libraries
 
-- [**`cael-kit`**](https://github.com/cael-apps/cael-kit) — Shared Rust workspace (`cael-i18n`, `cael-core`, `cael-shell`, `cael-ui`) providing safe storage, single-instance IPC, themes, CSP nonces, 47-locale localization, bundled Atkinson Hyperlegible fonts, update throttling, and standardized desktop chrome across CaelApps.
+- [**`cael-kit`**](https://github.com/cael-apps/cael-kit) — Shared Rust workspace (`cael-i18n`, `cael-core`, `cael-shell`, `cael-ui`) providing safe storage, single-instance IPC, themes, CSP nonces, 66-locale localization, bundled Atkinson Hyperlegible fonts, update throttling, and standardized desktop chrome across CaelApps.
 
 ## Organization Standards & Security
 
