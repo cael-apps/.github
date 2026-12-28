@@ -67,7 +67,7 @@ Pure Rust + `tao`/`wry` + vanilla HTML/CSS/JS is preferred for minimal single-bi
 4. [**Accessibility (WCAG 2.1 AA)**](accessibility.md) — Contrast & non-color cues, Boost UI Contrast & High Contrast theme, `forced-colors` & `prefers-reduced-motion`, keyboard/focus management, ARIA/screen-reader landmarks, Native GUI UIA/AT-SPI2, CLI/TUI accessibility.
 5. [**Function, Performance & Trust**](function-performance-and-trust.md) — Offline-first & zero-telemetry UX, Security & Privacy UX, stack-equivalent CSP, split WebView low-memory/ephemeral contract, lazy rendering, atomic saves & state guards, OS integration.
 6. [**CLI & TUI Standards**](cli-and-tui.md) — Standard flags, `stdout`/`stderr` discipline, exit codes, TTY/pipe safety, conditional contracts (`--json`, config precedence), TUI cleanup, color fallbacks, and keybindings.
-7. [**Localization (i18n & RTL)**](localization.md) — Offline-first JSON catalog schema, `common.*`/`<app>.*` namespaces, CLDR plural rules, Do-Not-Translate glossary, formatting boundaries, RTL/logical CSS rules, drop-in security caps, 47-locale roster (excluding `ru` and `he`), and Preferences UX contract.
+7. [**Localization (i18n & RTL)**](localization.md) — Offline-first JSON catalog schema, `common.*`/`<app>.*` namespaces, CLDR plural rules, Do-Not-Translate glossary, formatting boundaries, RTL/logical CSS rules, drop-in security caps, 66-locale roster (excluding `ru` and `he`), and Preferences UX contract.
 8. [**Migration & Compliance Checklist**](migration-checklist.md) — Tiered `- [ ]` audit lists and a 6-stage incremental migration playbook.
 
 ---

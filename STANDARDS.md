@@ -116,7 +116,7 @@ For repositories backed up to a private primary Git server (`origin`) and publis
 
 - **GitHub CI (`ci.yml`):**
   - Localization (repos shipping `locales/`): `python3 -I scripts/ci/check_locales.py --self-test` and `python3 -I scripts/ci/check_locales.py locales/` (or `--strict` for wave/release gates).
-  - Windows (`check-and-test`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `biome lint`, `winget validate`.
+  - Windows (`check-and-test`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `biome lint`, and `winget validate` (when `packaging/winget/` is present).
   - Linux (`check-and-test-linux`): `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build --release`.
   - Security (`security-audit`): `cargo audit`.
 - **Releases (`release.yml`):**
@@ -124,6 +124,11 @@ For repositories backed up to a private primary Git server (`origin`) and publis
   - Linux `x64` / `ARM64` built on Debian 12 (`bookworm`, `glibc 2.36`) packaged as `.tar.gz`, `.deb`, and `.rpm`.
   - Strip host paths (`--remap-path-prefix`), verify binary contains no host path strings, emit `.sha256` checksums, and attach SLSA build-provenance attestations (`actions/attest-build-provenance`).
 - **Winget publishing (`winget.yml` — manual only):** Copy [`templates/winget.yml`](templates/winget.yml) to `.github/workflows/winget.yml`. Pushing `v*` release tags and creating GitHub Releases **MUST NOT** automatically submit Winget PRs; invoke `winget.yml` strictly via explicit manual `workflow_dispatch` with a stable `vX.Y.Z` tag.
+- **Standard Release Process:**
+  1. Confirm `main` CI is green on both Forgejo and GitHub, and verify `origin/main` ↔ `github/main` have `0 0` parity.
+  2. Verify `Cargo.toml` and mirrored JS/Tauri versions match `X.Y.Z`, promote `## [Unreleased]` → `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` (keeping an empty `## [Unreleased]` above), commit, and push `main` to both `origin` and `github`.
+  3. Create an annotated tag `vX.Y.Z` on that release commit and push `vX.Y.Z` to both `github` (triggers GitHub Release + signed artifacts) and `origin` (keeps Forgejo tags in sync). Watch release runs whenever `release.yml`, packaging metadata, or CI runners changed; for routine releases, simply verify the GitHub Release published cleanly before step 4.
+  4. Once the GitHub Release is live, update `profile/README.md` in `cael-apps/.github`. Run `.github/workflows/winget.yml` strictly manually (`workflow_dispatch`) only when publishing to Winget.
 - **Dependencies (`dependabot.yml`):** Weekly grouped `cargo` (`minor`/`patch`) and `github-actions` updates with a 7-day cooldown. Copy from [`templates/dependabot.yml`](templates/dependabot.yml).
 - **Issue template enforcement (`enforce-issue-template.yml`):** Copy [`templates/workflows/enforce-issue-template.yml`](templates/workflows/enforce-issue-template.yml) into `.github/workflows/` to invoke `cael-apps/.github/.github/workflows/enforce-issue-template.yml@main` on `issues: [opened, edited]`. The central workflow skips bots and maintainers, validates required YAML form headings with linear parsing, labels off-template issues `needs-template`, posts a single guard comment, closes them as `not_planned`, and automatically reopens them on `edited` once the required sections are filled in.
 
