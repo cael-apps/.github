@@ -58,7 +58,7 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 ## 4. Architecture & Security Baseline
 
 - **Stack:** Pure Rust + vanilla HTML/CSS/JS (zero Node.js / zero Electron runtime; `tao` + `wry` preferred for minimal single-binary desktop apps, with Tauri v2 using vanilla JS/CSS or native Rust GUIs permitted where appropriate). Lint frontend assets with standalone [Biome](https://biomejs.dev/).
-- **Zero telemetry:** No analytics, crash reporters, or background/startup network requests. Any update check must be opt-in and user-triggered.
+- **Zero telemetry & strictly offline default:** Apps **MUST NOT** perform any non-user-authorized, non-local network access (no analytics, crash reporters, or background/startup requests). Every Desktop GUI CaelApp **MUST** expose explicit user-authorized **Check for Updates…** and **GitHub Repository** actions in the About dialog (preferring `cael_core::updater` / OS HTTP stack so offline apps avoid third-party HTTP/socket crates).
 - **Untrusted input hardening:**
   - Strict allowlist sanitization and DOM-clobbering protection (`user-content-` ID prefixing where user HTML is rendered).
   - Strict per-render CSP nonce (`default-src 'none'`; no `'unsafe-inline'` scripts).

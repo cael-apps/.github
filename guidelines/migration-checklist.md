@@ -46,7 +46,7 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 - [ ] Keyboard operable with zero focus traps (escape hatches `Esc`→`Tab`, `Ctrl+M`, `F6`/`Shift+F6` for rich editors/grids); `:focus-visible` (`2px solid var(--accent)`); modal focus trap + `inert` + focus restore; roving `tabindex`; `>= 24×24px` targets; no nested interactive elements.
 - [ ] WebView: `#skip-link` as first focusable element (including empty state), single visible `role="main"` / `<main>`, polite `#sr-announcer`, decorative `aria-hidden="true"` / `alt=""`, unique accessible names.
 - [ ] Native OS message boxes replaced with themed in-app dialogs (`info`/`warning`/`error`, explicit verbs, danger styling, monospaced detail block, `(version, tab_id)` continuation binding).
-- [ ] Preferences modal (`Ctrl+,`) using alphabetical locale-aware category and picker ordering (`Intl.Collator`); About modal with icon, name, version, description, and repo/license links.
+- [ ] Preferences modal (`Ctrl+,`) using alphabetical locale-aware category and picker ordering (`Intl.Collator`); About modal with icon, name, version, description, user-triggered **Check for Updates…** (throttled, timed out, size-capped), and repo/license links.
 - [ ] Reserved global shortcuts respected (no hijacking `Ctrl+,`, `Ctrl+F`, `Ctrl+Shift+T`, `F11`, `Esc`, or standard text-editing keys).
 - [ ] Context menus (if any) have full visible button/menu and `Shift+F10` keyboard parity.
 - [ ] Editable apps: unsaved drafts in memory only, `●` dirty title prefix, self-save watcher suppression, non-destructive external-change conflict banner, close/reload discard confirmation.
@@ -78,7 +78,6 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 - [ ] Runtime GPU hardware acceleration toggle + separate WebView2 User Data Folders + Win32 COM `ICoreWebView2_19::SetMemoryUsageTargetLevel(LOW)`.
 - [ ] Inactive tab render eviction (`Off`/`Auto`/`Aggressive`), keeping active/dirty/untitled tabs resident.
 - [ ] Debounced (~300 ms) off-UI-thread `config.toml` writes with synchronous exit flush (`MUST` if high-frequency UI mutates config).
-- [ ] Opt-in **Check for Updates…** in About modal (user-triggered, timed out, size-capped).
 - [ ] Opt-in Strict Offline Mode (with per-tab one-time allow banner) and External Link Confirmation (for hyperlink-rendering apps).
 - [ ] Independent session restore / scroll memory toggles + one-click Clear History under **Preferences → Security**.
 - [ ] No-admin per-user desktop association (`HKCU\Software\Classes` / XDG `.desktop` + `xdg-mime`) + `--register`/`--unregister`.

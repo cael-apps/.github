@@ -6,10 +6,11 @@ This guide defines the user-facing trust, privacy, WebView performance, safe fil
 
 ## 1. Offline-First & Zero-Telemetry UX (`MUST`, Tier 1)
 
-- **Zero background network traffic:** Apps **MUST NOT** send analytics, telemetry, crash reports, usage pings, or startup update checks.
-- **Opt-in update checks (`SHOULD`, Tier 3):** Automated update checking is **not** required for minimal offline utilities. When an app implements update checking, it **MUST**:
-  - Live strictly behind a user-triggered **Check for Updates…** button in the About modal.
-  - Enforce a short network timeout and strict response-size cap.
+- **Zero non-user-authorized network traffic:** Strictly offline means zero non-user-authorized, non-local access—apps **MUST NOT** send analytics, telemetry, crash reports, usage pings, or startup/background update checks.
+- **User-authorized update & repository actions (`MUST`, Tier 2A):** Every Desktop GUI CaelApp—including strictly offline utilities—**MUST** provide user-triggered **Check for Updates…** and **GitHub Repository** actions in the About modal. Update checks **MUST**:
+  - Live strictly behind a user-triggered **Check for Updates…** button in the About modal (never run automatically).
+  - Enforce an in-flight guard and cooldown throttling (5 min on valid responses, 60 s on errors), persisted across modal reopen.
+  - Enforce a short network timeout and strict response-size cap, preferring OS HTTP (`cael_core::updater`) so offline apps avoid third-party HTTP/socket crates.
   - Report errors calmly without crashing or retrying silently in the background.
 - **Strict Offline Mode (`SHOULD`, Tier 3 for content-loading apps):** Offer a toggle under **Preferences → Security** that strips remote origins (`https:`) from CSP `img-src`/resource directives. When remote content is blocked, show a quiet, non-blocking per-tab banner offering an explicit one-time **"Allow for this tab"** override—never weaken the persistent setting implicitly.
 

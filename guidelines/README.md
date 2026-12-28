@@ -31,9 +31,9 @@ CaelApps uses a **tiered compliance model** so minimal utilities and CLI tools s
 | Tier | Applies To | Summary |
 | --- | --- | --- |
 | **Tier 1 — Universal Core (`MUST`)** | Every Cael app (GUI, CLI, TUI) | Naming/paths, plain-English voice, zero telemetry, offline-first posture, atomic file writes, safe path validation, README/CHANGELOG/license conventions |
-| **Tier 2A — Desktop GUI Core (`MUST`)** | Every GUI app | Unified `Default` palette, `System`/`Light`/True-Black `Dark`, zero startup flash, `High Contrast` and/or Boost Contrast, WCAG 2.1 AA CI test, keyboard & screen-reader accessibility, themed in-app dialogs, Preferences + About modals, reserved shortcuts, stack-equivalent CSP & low-memory/ephemeral defaults |
+| **Tier 2A — Desktop GUI Core (`MUST`)** | Every GUI app | Unified `Default` palette, `System`/`Light`/True-Black `Dark`, zero startup flash, `High Contrast` and/or Boost Contrast, WCAG 2.1 AA CI test, keyboard & screen-reader accessibility, themed in-app dialogs, Preferences + About modals (with user-triggered `Check for Updates…` and `GitHub Repository`), reserved shortcuts, stack-equivalent CSP & low-memory/ephemeral defaults |
 | **Tier 2B — CLI / TUI Core (`MUST`)** | Every CLI or TUI app | `-h`/`--help`, `-V`/`--version`, `NO_COLOR`/`--no-color`, `stdout`/`stderr` discipline, standard exit codes (`0`/`1`/`2`/`130`), non-TTY safety, text status prefixes, TUI terminal cleanup & fallback |
-| **Tier 3 — Full Suite (`SHOULD` / `MAY`)** | Apps as appropriate by size or archetype | Full 12-theme pack + user CSS, `Ctrl+K` Command Palette, tabbed browsing + single-instance IPC, unified status bar with opt-in RAM metrics, runtime GPU toggle + dual UDFs + COM memory target, Focus/Zen mode, opt-in update check, external link confirm, Always-on-Top |
+| **Tier 3 — Full Suite (`SHOULD` / `MAY`)** | Apps as appropriate by size or archetype | Full 12-theme pack + user CSS, `Ctrl+K` Command Palette, tabbed browsing + single-instance IPC, unified status bar with opt-in RAM metrics, runtime GPU toggle + dual UDFs + COM memory target, Focus/Zen mode, external link confirm, Always-on-Top |
 
 ### Tier 2A Per-Stack Equivalence Matrix
 

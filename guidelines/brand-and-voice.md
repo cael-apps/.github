@@ -101,7 +101,7 @@ These rules are **Tier 1 `MUST`** across GUI chrome, dialogs, tooltips, CLI help
 Every Desktop GUI app **MUST** present a uniform **About** dialog:
 - **Header:** App icon (`28×28` px rounded square served from `/icon-128.png`) + Display Name (`Cael<Tool>`) + version pill (`vX.Y.Z`).
 - **Description:** Concise, functionality-focused sentence(s) listing all supported formats and core user capabilities. **MUST NOT** mention implementation details, languages, runtimes, or internal library names (e.g., no `Rust`, `tao/wry`, `WebView2`, `comrak`, `syntect`, or `ammonia`).
-- **Actions:** `Check for Updates…` (primary) and `GitHub Repository`.
+- **Actions:** `Check for Updates…` (primary) and `GitHub Repository`. Both are required across all Desktop GUI CaelApps—including strictly offline apps—because they are explicit user-authorized actions; the strictly offline requirement prohibits non-user-authorized, non-local access.
 - **Update check throttling:** `Check for Updates…` **MUST** enforce an in-flight guard, backend cooldown cache (5 min on valid responses, 60 s on errors), and UI button cooldown persisted across modal reopen so repeated clicks cannot spam GitHub's Releases API.
 - **License footer:** Identical across every Cael app: **`MIT License`** linked directly to the official OSI MIT License (`https://opensource.org/license/mit`) via the app's safe external-link confirmation handler. Do not add "offline" claims to the About footer.
 
