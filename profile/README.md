@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="https://raw.githubusercontent.com/cael-apps/.github/main/assets/caelapps-icon.png" width="64" height="64" alt="CaelApps">
+</p>
+
 # CaelApps
 
 Fast, single-binary, offline-first, security-hardened native desktop applications written in Rust.
@@ -26,5 +30,6 @@ Fast, single-binary, offline-first, security-hardened native desktop application
 
 - Engineering, packaging, and security baseline: [`STANDARDS.md`](https://github.com/cael-apps/.github/blob/main/STANDARDS.md)
 - Design system, HIG, accessibility, and CLI/TUI guidelines: [`guidelines/README.md`](https://github.com/cael-apps/.github/blob/main/guidelines/README.md)
+- Brand assets (org avatar & squircle icon): [`assets/`](https://github.com/cael-apps/.github/tree/main/assets)
 - Vulnerability reporting: [`SECURITY.md`](https://github.com/cael-apps/.github/blob/main/SECURITY.md)
 - Contributing guidelines: [`CONTRIBUTING.md`](https://github.com/cael-apps/.github/blob/main/CONTRIBUTING.md)

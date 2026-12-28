@@ -33,6 +33,19 @@ Apps **MUST NOT** store preferences, caches, or logs directly at the root of `%A
 
 CaelApps uses a **shared silhouette with per-app signature color** so sibling apps read as one family in launchers while remaining immediately distinguishable on taskbars and Alt-Tab switchers.
 
+### Organization Logo
+The parent **CaelApps** mark is a geometric `CA` monogram (`C` in `#F0F3F6`, `A` in `#58A6FF` matching the unified `Default` accent) on the standard `#14171C` → `#1C2128` dark charcoal canvas. Canonical assets live in `.github/assets/`:
+
+- `assets/caelapps-avatar.png` / `assets/caelapps-avatar.svg` — `1024×1024` full-bleed tile for GitHub and Forgejo organization avatars (avoids double-borders inside platform-clipped avatar frames).
+- `assets/caelapps-icon.png` / `assets/caelapps-icon.svg` — `1024×1024` transparent-corner rounded squircle with metallic rim for READMEs, documentation, and publisher branding.
+
+Rebuild both PNGs deterministically with:
+
+```powershell
+Set-Location C:\path\to\cael-apps\.github
+powershell -ExecutionPolicy Bypass -File scripts\build-logo.ps1
+```
+
 ### Visual Contract (`MUST` for Tier 2A GUI apps)
 - **Silhouette:** Dark charcoal rounded squircle (`~22%` corner radius on a square master canvas) with a subtle neutral metallic inner rim.
 - **Foreground mark:** One crisp, high-contrast geometric glyph or 2-letter monogram in a **per-app signature accent color** (for example, CaelMark uses cool blue/cyan on dark charcoal; sibling tools pick distinct hues such as amber, emerald, violet, or coral).
