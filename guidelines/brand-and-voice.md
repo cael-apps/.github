@@ -24,6 +24,7 @@ Follow the canonical conventions in [`STANDARDS.md` Section 3](../STANDARDS.md#3
 - **Winget identifier:** `Cael.Cael<Tool>` (e.g., `Cael.CaelMark`).
 - **Runtime paths:** Nested under `Cael\Cael<Tool>\` on Windows (`%APPDATA%` / `%LOCALAPPDATA%`) and `cael/cael<tool>/` on Linux (`~/.config` / `~/.local/share`).
 - **Alphabetical org catalogs:** Organization-wide application lists (including `.github/profile/README.md` and cross-app lists in handbook docs) **MUST** be kept alphabetized by display name (`CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`, `CaelMark`, …).
+- **Org profile catalog icons:** Every GUI application row in `.github/profile/README.md`'s `## Applications` table **MUST** display its `28×28` px squircle icon (`alt=""`) in a centered leading column (`| :---: |`), pulling `icon-128.png` from the repository's `main` branch (`assets/icon-128.png`, or `app/icons/icon-128.png` for Tauri apps). CLI/TUI tools without an app icon leave the leading cell blank.
 
 Apps **MUST NOT** store preferences, caches, or logs directly at the root of `%APPDATA%`, `%LOCALAPPDATA%`, `~/.config`, or `~/.local/share` outside the `Cael`/`cael` publisher folder.
 
@@ -57,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-logo.ps1
 - **Generator:** Run [`templates/generate-icon.ps1`](../templates/generate-icon.ps1) (Windows PowerShell 5.1 compatible) to produce derived assets without manual editing:
   - `assets/icon.ico` — multi-frame Windows icon (`16`, `24`, `32`, `48`, `64`, `256` px) embedded via `rc.exe`.
   - `assets/icon_64.rgba` — raw `64×64` RGBA window icon (`16,384` bytes).
-  - Linux PNGs (`-EmitLinuxPng`) — emits `icon-512.png`, `icon-256.png`, and `icon-128.png` for hicolor packaging (e.g., `/usr/share/icons/hicolor/512x512/apps/cael<tool>.png`). The script **skips** any output size larger than the source image to avoid upscaling.
+  - Linux PNGs (`-EmitLinuxPng`) — emits `icon-512.png`, `icon-256.png`, and `icon-128.png` for hicolor packaging (e.g., `/usr/share/icons/hicolor/512x512/apps/cael<tool>.png`); `icon-128.png` is also used by About dialogs and `.github/profile/README.md`'s `## Applications` table. The script **skips** any output size larger than the source image to avoid upscaling.
 
 ```powershell
 Set-Location C:\path\to\cael-app

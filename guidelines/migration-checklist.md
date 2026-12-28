@@ -28,6 +28,7 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 ### Branding & Visual System ([`brand-and-voice.md`](brand-and-voice.md), [`design-tokens-and-theming.md`](design-tokens-and-theming.md))
 - [ ] Dark rounded-squircle icon (`~22%` radius, neutral metallic rim) with distinct per-app signature glyph/color legible at `16×16` px; `assets/icon-source.png` (`512×512` min, `1024×1024` recommended).
 - [ ] Generated `icon.ico` (`16`–`256` px), `icon_64.rgba`, and Linux PNGs via [`templates/generate-icon.ps1`](../templates/generate-icon.ps1).
+- [ ] Listed alphabetically in `cael-apps/.github/profile/README.md` with its `28×28` px `icon-128.png` squircle in the leading column.
 - [ ] `System` (default), crisp `Light` (`#ffffff`), and True-Black `Dark` (`#000000`) modes synced to OS frame/titlebar (`--bg-toolbar` / `--text`).
 - [ ] Zero white flash on startup (native window fill + initial `data-theme` set before first paint).
 - [ ] Zero hardcoded semantic hex colors in app stylesheets (use CSS variables / palette struct).
