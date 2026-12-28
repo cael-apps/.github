@@ -87,7 +87,7 @@ Every CaelApp ships with bundled, offline-first **Atkinson Hyperlegible Next** a
 
 - **Native fallback scripts (`MUST`):** Keep OS native fallback families immediately after Atkinson so non-Latin scripts (Arabic, Cyrillic extensions, CJK, Devanagari, Thai, etc.) render cleanly with zero tofu. Keep `font-src 'self'` (or the app's custom protocol origin) with zero external requests and zero telemetry.
 - **Separate UI vs. Content font (`MUST`):**
-  - Chrome-only apps (`CaelDIR`, `CaelJSON`, `CaelCSV`, `CaelBit`) expose **UI Font** and **Monospace Font** in **Preferences → Appearance** via the shared `CaelUI` helper.
+  - Chrome-only apps (`CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`) expose **UI Font** and **Monospace Font** in **Preferences → Appearance** via the shared `CaelUI` helper.
   - Document/text-rendering apps (`CaelMark` and any future text-rendering app) **MUST** configure **UI Font** (`--ui-font`), **Content / Reading Font** (`--content-font` / `--body-font`), and **Monospace / Code Font** (`--code-font`) separately.
   - Standalone HTML exports (`--export-html`) **MUST** remain lightweight using CSS font stacks only (never base64-embed multi-MB `.woff2` files by default).
 - **Custom CSS & theme specificity:** When a font preference is `"default"`, JS **MUST** call `style.removeProperty(...)` rather than setting Atkinson inline, so `custom.css` and user `.css` themes overriding `--ui-font` / `--body-font` / `--content-font` / `--code-font` take effect without `!important`.

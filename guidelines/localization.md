@@ -1,6 +1,6 @@
 # Localization (i18n & RTL)
 
-This guide defines the shared offline-first localization contract for all CaelApps applications (`CaelDIR`, `CaelJSON`, `CaelCSV`, `CaelMark`, `CaelBit`, and future tools). Every app shares the `cael-kit` localization engine (`cael-i18n`, `cael-core::i18n`, `cael-ui/assets/i18n.js`) and validates its catalogs with [`templates/ci/check_locales.py`](../templates/ci/check_locales.py).
+This guide defines the shared offline-first localization contract for all CaelApps applications (`CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`, `CaelMark`, and future tools). Every app shares the `cael-kit` localization engine (`cael-i18n`, `cael-core::i18n`, `cael-ui/assets/i18n.js`) and validates its catalogs with [`templates/ci/check_locales.py`](../templates/ci/check_locales.py).
 
 For voice, capitalization, and About-dialog microcopy rules, see [`brand-and-voice.md`](brand-and-voice.md). For runtime directory conventions and untrusted-input hardening, see [`STANDARDS.md`](../STANDARDS.md).
 
@@ -48,7 +48,7 @@ Every built-in and drop-in catalog is a UTF-8 JSON file (no BOM) named `<BCP47>.
 
 ### Key Namespaces
 - **`common.*`** — Shared chrome owned by `cael-kit` (accessibility labels, dialogs, Preferences → Language, About dialog, Command Palette, status bar, update checker).
-- **`<app>.*`** — App-specific strings owned by each repository (`caeldir.*`, `caeljson.*`, `caelcsv.*`, `caelmark.*`, `caelbit.*`).
+- **`<app>.*`** — App-specific strings owned by each repository (`caelbit.*`, `caelcsv.*`, `caeldir.*`, `caeljson.*`, `caelmark.*`).
 
 ### Lookup Precedence (Highest Wins)
 1. App user drop-in: `<app_locales_dir>/<tag>.json`
@@ -91,7 +91,7 @@ Leave the following product names, license/platform names, formats, encodings, a
 
 | Category | Terms |
 | --- | --- |
-| Brand & Platform | `CaelMark`, `CaelJSON`, `CaelCSV`, `CaelDIR`, `CaelBit`, `CaelApps`, `MIT License`, `GitHub` |
+| Brand & Platform | `CaelApps`, `CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`, `CaelMark`, `MIT License`, `GitHub` |
 | Data & File Formats | `JSON`, `JSONL`, `NDJSON`, `JSONPath`, `CSV`, `TSV`, `HTML`, `PDF`, `SVG` |
 | Encodings & Line Endings | `UTF-8`, `BOM`, `CRLF`, `LF` |
 | Engines & Tooling | `KaTeX`, `Mermaid`, `Mica`, `Rhai`, `Cheat Engine`, `MCP`, `CLI`, `URL` |
@@ -177,7 +177,7 @@ The default built-in roster comprises **40 full base locales + 7 sparse regional
 - **Category ordering:** The **Language** tab **MUST** be sorted alphabetically alongside all other Preferences categories by localized display label (`Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })`), matching [`form-and-interaction.md`](form-and-interaction.md#preferences-modal-must-tier-2a).
 - **Tab icon:** The **Language** sidebar tab displays the shared globe icon (`CaelUI.ICONS.globe`) so users can spot the language selector visually regardless of the active UI language.
 - OS locale detection uses `GetUserDefaultLocaleName` on Windows and `LC_ALL` → `LC_MESSAGES` → `LANG` → `LANGUAGE` on Linux/Unix (normalizing POSIX `xx_YY.UTF-8@mod` to BCP 47 and ignoring `C` / `POSIX`).
-- **Selector:** `System default (<Resolved Native Name>)` followed by all built-in and custom drop-in locales in native script, badged `(Custom)` or `(Modified)` when user-provided.
+- **Selector:** `System default (<Resolved Native Name>)` pinned first, followed by all built-in and custom drop-in locales sorted alphabetically by displayed label using `Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })`, badged `(Custom)` or `(Modified)` when user-provided.
 - **Actions:** `Open Locales Folder`, `Export Translation Template…` (key `common.prefs.language.export_template`), `Export Current Locale…`, and `Reload Locales`.
 - **Inline warnings:** Display non-fatal `load_warnings` if any drop-in file was skipped due to invalid JSON, oversize, or security checks.
 - **IPC & live switch:** `set_language`, `reload_locales`, `open_locales_folder`, and `export_locale_template` (`{ mode: "english" | "current" }`). Switching updates `<html lang dir>`, swaps `window.CaelI18n`, re-applies `data-i18n*`, and re-renders dynamic chrome with zero restart.

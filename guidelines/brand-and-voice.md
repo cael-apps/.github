@@ -23,6 +23,7 @@ Follow the canonical conventions in [`STANDARDS.md` Section 3](../STANDARDS.md#3
 - **Crate / binary / repo name:** `cael<tool>` (lowercase, e.g., `caelmark`).
 - **Winget identifier:** `Cael.Cael<Tool>` (e.g., `Cael.CaelMark`).
 - **Runtime paths:** Nested under `Cael\Cael<Tool>\` on Windows (`%APPDATA%` / `%LOCALAPPDATA%`) and `cael/cael<tool>/` on Linux (`~/.config` / `~/.local/share`).
+- **Alphabetical org catalogs:** Organization-wide application lists (including `.github/profile/README.md` and cross-app lists in handbook docs) **MUST** be kept alphabetized by display name (`CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`, `CaelMark`, …).
 
 Apps **MUST NOT** store preferences, caches, or logs directly at the root of `%APPDATA%`, `%LOCALAPPDATA%`, `~/.config`, or `~/.local/share` outside the `Cael`/`cael` publisher folder.
 

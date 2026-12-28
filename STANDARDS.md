@@ -50,6 +50,8 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 | Linux data / WebKit dir | `~/.local/share/cael/cael<tool>/WebKit` | `~/.local/share/cael/caelmark/WebKit` |
 | Linux desktop entry | `cael<tool>.desktop` | `caelmark.desktop` |
 
+- **Alphabetical org catalogs:** Organization-wide application lists (including `profile/README.md` and handbook tables/lists) **MUST** be kept alphabetized by display name (`CaelBit`, `CaelCSV`, `CaelDIR`, `CaelJSON`, `CaelMark`, …). Preferences sidebar categories and alphabetizable Preferences pickers (languages, color themes, fonts) **MUST** be sorted alphabetically for the active locale via `Intl.Collator`.
+
 ---
 
 ## 4. Architecture & Security Baseline

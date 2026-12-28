@@ -57,14 +57,14 @@ Native OS message boxes (`MessageBoxW`, `rfd::MessageDialog`) ignore Dark mode a
 *(Native OS file pickers — Open / Save As / Folder dialogs — remain platform-native.)*
 
 ### Preferences Modal (`MUST`, Tier 2A)
-Use a left-sidebar category list (`aria-current="page"` on active item) opened via **`Ctrl+,`** or menu. **Sort sidebar categories alphabetically by their localized display label** using `Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })` (handled automatically by `cael-ui`'s `openPrefsModal` / `orderPrefsCategories`). Include only the categories that apply:
+Use a left-sidebar category list (`aria-current="page"` on active item) opened via **`Ctrl+,`** or menu. **Sort sidebar categories alphabetically by their localized display label** using `Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })` (handled automatically by `cael-ui`'s `openPrefsModal` / `orderPrefsCategories`). Opening Preferences without an explicit target tab **MUST** select the first alphabetically sorted category for the active locale (re-sorting live on language switches while preserving the open tab). Alphabetizable Preferences pickers — **Display language** (after `System default`), **Color Theme** (after `Default`, within built-in/custom groups), and **Font** optgroups (after built-in presets) — **MUST** also be sorted alphabetically by displayed label via `Intl.Collator(activeLocale, { sensitivity: "base", numeric: true })`. Include only the categories that apply:
 
 - **Appearance** — Theme mode (`System` / `Light` / `Dark`), Color Theme picker, Boost UI Contrast (WCAG 2.1 AA)
 - **Behavior** — Default view mode, tab behavior, titlebar path mode, session restore, scroll memory
 - **Language** — Display language picker (`System default (<Native Name>)` + built-in and drop-in locales), Open Locales Folder, Export Translation Template…, Export Current Locale…, Reload Locales (`cael-ui` `buildLanguagePrefsCategory`)
 - **Performance** — GPU hardware acceleration toggle (Tier 3), modal backdrop blur toggle (default off), inactive tab eviction, opt-in status-bar RAM metrics
-- **Security** — Strict Offline Mode, external link confirmation, ephemeral WebView profile toggle, Clear History & Recent Files
 - **Print / Export** — Only when app prints or exports formatted output
+- **Security** — Strict Offline Mode, external link confirmation, ephemeral WebView profile toggle, Clear History & Recent Files
 - **Windows / Desktop** — Per-user file/MIME association toggle (label adapts to OS)
 - **App-Specific Categories** — e.g., `Reading & Fonts`, `Editor`, `Table Defaults`
 
