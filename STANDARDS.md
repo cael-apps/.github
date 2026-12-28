@@ -102,7 +102,10 @@ For repositories backed up to a private primary Git server (`origin`) and publis
 
 - **Forgejo CI (`.forgejo/workflows/ci.yml`):**
   - Once `.forgejo/workflows/` exists in a repository, Forgejo ignores `.github/workflows/` so pushes run only the Linux-runner jobs while GitHub retains real Windows MSVC, ARM64, Biome, Winget validation, and signed releases.
-  - Standard four jobs on `ubuntu-24.04` using full action URLs (e.g. `https://data.forgejo.org/actions/checkout@v4`) and latest stable Rust:
+  - Two runner labels: the heavy jobs (`linux`, `windows-wine`, `ui`, `window`) use `runs-on: cael-ci`, whose image already has the toolchains and shares a Rust build cache between jobs. `privacy` and `audit` stay on `ubuntu-24.04`, so a long build can't hold them up.
+  - Install steps check first and only fetch what is missing (`dpkg -s`, `command -v`, `python3 -c 'import playwright'`), so every job also works on a plain Ubuntu 24.04.
+  - `cael-ci` is for code pushed by the maintainers: never run pull requests from others or build releases on it (GitHub builds the releases).
+  - Standard four jobs using full action URLs (e.g. `https://data.forgejo.org/actions/checkout@v4`) and latest stable Rust:
     - `privacy` (`fetch-depth: 0`, always runs): runs `scripts/ci/privacy_check.py --self-test`, `scripts/ci/already_passed.py --self-test`, and scans tracked files, filenames, image metadata, commit history, commit/tag emails (`@users.noreply.github.com` or `noreply@github.com`), and tags against `scripts/ci/privacy-patterns.txt` and the `PRIVACY_DENYLIST` org secret (fails closed if missing; never prints matched text).
     - `linux` (deduplicated via `scripts/ci/already_passed.py`): baseline/asset checks where present, GTK/WebKitGTK deps (plus pinned checksum-verified PowerShell if `scripts/generate-fixtures.ps1` is used), `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and release/workspace build.
     - `windows-wine` (deduplicated via `scripts/ci/already_passed.py`): `mingw-w64` + `wine64` cross-compilation (`x86_64-pc-windows-gnu`, `LANG=C.UTF-8`, `WINEPATH` set to the built `x64/WebView2Loader.dll` directory), `cargo clippy`, and `cargo test` (skipping only explicitly documented symlink/deep-path tests that behave differently under Wine and pass on real Windows on GitHub).
