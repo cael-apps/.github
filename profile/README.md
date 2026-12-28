@@ -1,7 +1,3 @@
-<p align="left">
-  <img src="https://raw.githubusercontent.com/cael-apps/.github/main/assets/caelapps-icon.png" width="64" height="64" alt="CaelApps">
-</p>
-
 # CaelApps
 
 Fast, single-binary, offline-first, security-hardened native desktop applications written in Rust.
