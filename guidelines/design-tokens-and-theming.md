@@ -136,6 +136,16 @@ Every CaelApp ships with bundled, offline-first **Atkinson Hyperlegible Next** a
 - **App Signature Theme (`MAY`):**
   - An app **MAY** add **one** optional bonus theme derived from its signature icon accent color. It **MUST NOT** replace `Default` as the out-of-the-box theme.
 
+### Configurable Light & Dark Accent Colors (`SHOULD`, Tier 3 / `cael-kit`)
+Apps using `cael-kit` (`>= v0.9.0`) **SHOULD** expose independent **Light Accent** (`accent_light`) and **Dark Accent** (`accent_dark`) controls directly under **Color Theme** in **Preferences → Appearance**:
+
+- **Config defaults:** Both default to `"default"` (**Theme Default**), emitting zero override CSS so built-in and user themes retain their native accents.
+- **Canonical 8 WCAG 2.1 AA presets (`>= 4.5:1`):** `blue` (`#0969da` / `#58a6ff`), `emerald` (`#0d7a52` / `#2dd49c`), `teal` (`#0c7489` / `#38d9e8`), `amber` (`#9a5b00` / `#f5b83d`), `coral` (`#c82829` / `#ff7b72`), `rose` (`#c12767` / `#f778ba`), `violet` (`#7c3aed` / `#b392f0`), and `slate` (`#475569` / `#cbd5e1`).
+- **Custom hex support:** Provide a native `<input type="color">` picker alongside a `#rrggbb` hex input (`#rgb` expands to `#rrggbb`). Sanitize strictly on the backend via `cael_core::themes::sanitize_accent_pref` (rejecting CSS injection, non-ASCII, BiDi controls, and invalid lengths back to `"default"`).
+- **Token derivation:** Override `--accent`, `--accent-fg` (`#000000` or `#ffffff`, chosen automatically by WCAG contrast ratio), and `--bg-active` (`rgba(r, g, b, 0.14)` in Light mode, `rgba(r, g, b, 0.24)` in Dark mode) together so selected rows, active tabs, focus rings, and primary buttons remain cohesive.
+- **Precedence & zero-flash startup:** Inject accent overrides server-side **strictly between base theme CSS and `custom.css`** (`cael_core::themes::render_theme_style_payload` or `render_accent_override_css`), using zero hardcoded hex colors in app chrome CSS.
+- **Accessibility & shared UI:** Reuse `window.CaelUI.buildAccentPrefsSection` (localized via `common.prefs.accent.*` across all 66 locales, supporting both live `onChange` and `controlled` modal draft modes), display a non-blocking warning when a custom color drops below `4.5:1` contrast against `#ffffff` / `#000000`, mark active swatches with a non-color `✓` indicator, and preserve `@media (forced-colors: active)` overrides.
+
 ---
 
 ## 6. Automated Theme Verification

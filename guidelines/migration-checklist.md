@@ -71,6 +71,7 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 ## Tier 3 — Full Suite & Archetype-Conditional (`SHOULD` / `MAY`)
 
 - [ ] Full 12-theme pack copied from [`templates/themes/`](../templates/themes/) + user `<config_dir>/themes/*.css` (`/* @name: ... */`, 2 MB cap) + `custom.css` (`MAY` add 1 optional signature theme).
+- [ ] Configurable Light & Dark accent colors (`accent_light` / `accent_dark`, default `"default"`) powered by `cael_core::themes` (`sanitize_accent_pref`, `render_accent_override_css` / `render_theme_style_payload`) and `window.CaelUI.buildAccentPrefsSection` (8 WCAG AA presets + custom color picker/`#rrggbb`, strict `theme → accent → custom.css` order, non-blocking `< 4.5:1` warning).
 - [ ] Both `High Contrast` theme **and** Boost UI Contrast (`data-contrast="high"`).
 - [ ] `Ctrl+K` Command Palette (for apps with ≥ ~10 commands/views) with `>`/`@`/`#` prefixes and `<button role="option">`.
 - [ ] Tab bar (`role="tablist"`, non-nested tab/close buttons, drag + `Alt+Shift+Left`/`Right` reorder) + owner-only single-instance IPC + `--new-window`.
