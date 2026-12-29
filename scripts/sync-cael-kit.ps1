@@ -11,7 +11,7 @@ if (-not $WorkspaceRoot) {
     $WorkspaceRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
 
-$apps = @("caelbit", "caelcsv", "caeldir", "caeljson", "caelmark")
+$apps = @("caelbit", "caelcsv", "caeldir", "caeljson", "caelmark", "caelrename")
 $kitDir = Join-Path $WorkspaceRoot "cael-kit"
 $kitCargo = Join-Path $kitDir "Cargo.toml"
 
