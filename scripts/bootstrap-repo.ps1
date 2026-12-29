@@ -211,7 +211,7 @@ try {
     }
 
     Write-Host "Bootstrap complete for $Org/$Repo."
-    Write-Host "Reminder: Copy templates/workflows/enforce-issue-template.yml and templates/workflows/sync-cael-kit.yml to .github/workflows/ and do NOT create a local .github/ISSUE_TEMPLATE/ directory (so org templates are inherited)."
+    Write-Host "Reminder: Copy templates/workflows/{ci,release,enforce-issue-template,sync-cael-kit}.yml (@v1 stubs) to .github/workflows/ and do NOT create a local .github/ISSUE_TEMPLATE/ directory (so org templates are inherited)."
 }
 finally {
     foreach ($f in $tempFiles) {

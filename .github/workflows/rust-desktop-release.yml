@@ -1,0 +1,387 @@
+name: Rust Desktop Release
+
+on:
+  workflow_call:
+    inputs:
+      binary_name:
+        description: "Rust binary / artifact prefix (e.g. caeldir)"
+        required: true
+        type: string
+      display_name:
+        description: "Display name for release title (e.g. CaelDIR)"
+        required: true
+        type: string
+      tag:
+        description: "Manual release tag (defaults to github.ref_name on tag push)"
+        required: false
+        default: ""
+        type: string
+      generate_fixtures:
+        description: "Run scripts/generate-fixtures.ps1 before Windows tests"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: arm64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Validate binary_name
+        shell: pwsh
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+        run: |
+          if ($env:BIN_NAME -notmatch '^[a-z0-9-]+$') {
+            throw "Invalid binary_name: $($env:BIN_NAME)"
+          }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup MSVC environment
+        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4
+        with:
+          arch: ${{ matrix.name }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: windows-${{ matrix.target }}
+
+      - name: Verify release tag matches Cargo.toml version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $tagVer = $env:REF_NAME.TrimStart('v', 'V')
+          $cargoToml = Get-Content -Raw Cargo.toml
+          if ($cargoToml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            throw "Could not parse package version from Cargo.toml"
+          }
+          $pkgVer = $Matches[1]
+          if ($tagVer -ne $pkgVer) {
+            throw "Tag version ($tagVer) does not match Cargo.toml version ($pkgVer)"
+          }
+          Write-Host "Verified release tag v$tagVer matches Cargo.toml"
+
+      - name: Generate synthetic test fixtures
+        if: inputs.generate_fixtures
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File scripts\generate-fixtures.ps1
+
+      - name: Run tests
+        run: cargo test --target ${{ matrix.target }}
+
+      - name: Build release binary with stripped host paths
+        shell: pwsh
+        run: |
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE ".cargo" }
+          $rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE ".rustup" }
+          $prefixes = @(
+            @{ Path = $cargoHome; Target = "/cargo" },
+            @{ Path = $rustupHome; Target = "/rustup" },
+            @{ Path = $env:USERPROFILE; Target = "/user" },
+            @{ Path = $env:GITHUB_WORKSPACE; Target = "/src" }
+          )
+          $flags = @()
+          foreach ($entry in $prefixes) {
+            if ([string]::IsNullOrWhiteSpace($entry.Path)) { continue }
+            $clean = $entry.Path.TrimEnd('\', '/')
+            $flags += "--remap-path-prefix=$clean=$($entry.Target)"
+            if ($clean.Length -ge 2 -and $clean[1] -eq ':') {
+              $rest = $clean.Substring(1)
+              $flags += "--remap-path-prefix=$($clean.Substring(0, 1).ToLowerInvariant())$rest=$($entry.Target)"
+              $flags += "--remap-path-prefix=$($clean.Substring(0, 1).ToUpperInvariant())$rest=$($entry.Target)"
+            }
+          }
+          $env:RUSTFLAGS = (($flags | Select-Object -Unique) -join " ")
+          cargo build --release --target ${{ matrix.target }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Stage release artifact, verify privacy, and compute SHA-256
+        shell: pwsh
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+          ARCH_NAME: ${{ matrix.name }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          $artifact = "$($env:BIN_NAME)-windows-$($env:ARCH_NAME).exe"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $exeDest = "dist\$artifact"
+          Copy-Item "target\$($env:TARGET)\release\$($env:BIN_NAME).exe" $exeDest -Force
+
+          $bytes = [System.IO.File]::ReadAllBytes($exeDest)
+          $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+          $utf16 = [System.Text.Encoding]::Unicode.GetString($bytes)
+          $usersDir = "C:" + "\Users\"
+          foreach ($forbidden in @("runneradmin", $usersDir)) {
+            if ($ascii.IndexOf($forbidden, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 -or $utf16.IndexOf($forbidden, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+              throw "Release binary unexpectedly contains host path string: $forbidden"
+            }
+          }
+
+          $hash = (Get-FileHash -Path $exeDest -Algorithm SHA256).Hash.ToUpperInvariant()
+          "$hash  $artifact" | Out-File -FilePath "$exeDest.sha256" -Encoding ascii
+          Write-Host "SHA256 ($artifact): $hash"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/${{ inputs.binary_name }}-windows-${{ matrix.name }}.exe
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-${{ matrix.name }}
+          path: dist/*
+
+  build-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - name: arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+    runs-on: ${{ matrix.runner }}
+    container: debian:bookworm
+    steps:
+      - name: Validate binary_name
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+        run: |
+          if [[ ! "$BIN_NAME" =~ ^[a-z0-9-]+$ ]]; then
+            echo "::error::Invalid binary_name: $BIN_NAME"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install build, GTK, and WebKitGTK dependencies
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential ca-certificates curl git binutils xz-utils libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev pkg-config fontconfig
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux packaging tools (x64)
+        if: matrix.name == 'x64'
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+
+      - name: Install Linux packaging tools (arm64)
+        if: matrix.name == 'arm64'
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2
+        with:
+          tool: cargo-generate-rpm,cargo-binstall
+
+      - name: Install cargo-deb via cargo-binstall (arm64)
+        if: matrix.name == 'arm64'
+        run: cargo binstall --no-confirm cargo-deb
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: bookworm-${{ matrix.target }}
+
+      - name: Verify release tag matches Cargo.toml version
+        if: github.ref_type == 'tag'
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          TAG_VER="${TAG_VER#V}"
+          PKG_VER="$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')"
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag version ($TAG_VER) does not match Cargo.toml version ($PKG_VER)" >&2
+            exit 1
+          fi
+          echo "Verified release tag v$TAG_VER matches Cargo.toml"
+
+      - name: Run library unit tests
+        run: cargo test --lib --target ${{ matrix.target }}
+
+      - name: Build release binary with stripped host paths
+        run: |
+          CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+          RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
+          export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo --remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup --remap-path-prefix=${HOME}=/user --remap-path-prefix=/root=/user --remap-path-prefix=/github/home=/user --remap-path-prefix=${GITHUB_WORKSPACE}=/src"
+          cargo build --release --target ${{ matrix.target }}
+
+      - name: Stage release packages, verify privacy, and compute SHA-256
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+          ARCH_NAME: ${{ matrix.name }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          BIN="target/${TARGET}/release/${BIN_NAME}"
+          FORBIDDEN_HOME="/h""ome/runner"
+          if strings "$BIN" | grep -Eaiq "${FORBIDDEN_HOME}|/github/workspace|/github/home|runneradmin"; then
+            echo "Release binary unexpectedly contains host path string" >&2
+            exit 1
+          fi
+          ARTIFACT="${BIN_NAME}-linux-${ARCH_NAME}.tar.gz"
+          mkdir -p dist/pkg
+          cp "$BIN" LICENSE README.md dist/pkg/
+          if [ -f THIRD_PARTY_LICENSES.md ]; then
+            cp THIRD_PARTY_LICENSES.md dist/pkg/
+          fi
+          chmod +x "dist/pkg/${BIN_NAME}"
+          tar -C dist/pkg -czf "dist/${ARTIFACT}" .
+          rm -rf dist/pkg
+
+          cargo deb --no-build --no-strip --target "${TARGET}" -o "dist/${BIN_NAME}-linux-${ARCH_NAME}.deb"
+          cargo generate-rpm --target "${TARGET}" -o "dist/${BIN_NAME}-linux-${ARCH_NAME}.rpm"
+
+          (
+            cd dist
+            for f in "${ARTIFACT}" "${BIN_NAME}-linux-${ARCH_NAME}.deb" "${BIN_NAME}-linux-${ARCH_NAME}.rpm"; do
+              sha256sum "$f" > "${f}.sha256"
+              cat "${f}.sha256"
+            done
+          )
+
+      - name: Attest build provenance (.tar.gz)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/${{ inputs.binary_name }}-linux-${{ matrix.name }}.tar.gz
+
+      - name: Attest build provenance (.deb)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/${{ inputs.binary_name }}-linux-${{ matrix.name }}.deb
+
+      - name: Attest build provenance (.rpm)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/${{ inputs.binary_name }}-linux-${{ matrix.name }}.rpm
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist-linux-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: |
+          python3 - "$TAG_NAME" <<'PY'
+          import re, sys
+          from pathlib import Path
+          ver = sys.argv[1].lstrip("vV")
+          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^## (?:\[{re.escape(ver)}\]|{re.escape(ver)})(?:[ \t]+-[ \t]+[^\r\n]*)?[ \t]*\r?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+          body = m.group(1).strip() if m else ""
+          Path("release-notes.md").write_text(body + "\n" if body else "", encoding="utf-8")
+          PY
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          name: ${{ inputs.display_name }} ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          draft: ${{ github.ref_type != 'tag' }}
+          body_path: release-notes.md
+          generate_release_notes: true
+          files: |
+            dist/${{ inputs.binary_name }}-windows-x64.exe
+            dist/${{ inputs.binary_name }}-windows-x64.exe.sha256
+            dist/${{ inputs.binary_name }}-windows-arm64.exe
+            dist/${{ inputs.binary_name }}-windows-arm64.exe.sha256
+            dist/${{ inputs.binary_name }}-linux-x64.tar.gz
+            dist/${{ inputs.binary_name }}-linux-x64.tar.gz.sha256
+            dist/${{ inputs.binary_name }}-linux-x64.deb
+            dist/${{ inputs.binary_name }}-linux-x64.deb.sha256
+            dist/${{ inputs.binary_name }}-linux-x64.rpm
+            dist/${{ inputs.binary_name }}-linux-x64.rpm.sha256
+            dist/${{ inputs.binary_name }}-linux-arm64.tar.gz
+            dist/${{ inputs.binary_name }}-linux-arm64.tar.gz.sha256
+            dist/${{ inputs.binary_name }}-linux-arm64.deb
+            dist/${{ inputs.binary_name }}-linux-arm64.deb.sha256
+            dist/${{ inputs.binary_name }}-linux-arm64.rpm
+            dist/${{ inputs.binary_name }}-linux-arm64.rpm.sha256
+
+  notify-org-profile:
+    needs: [release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check GitHub App secrets
+        id: check-creds
+        env:
+          APP_CLIENT_ID: ${{ secrets.CAEL_KIT_SYNC_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.CAEL_KIT_SYNC_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "$APP_CLIENT_ID" ] && [ -n "$APP_PRIVATE_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CAEL_KIT_SYNC_APP_CLIENT_ID / CAEL_KIT_SYNC_APP_PRIVATE_KEY not configured; skipping org profile update dispatch."
+          fi
+
+      - name: Create GitHub App token scoped to .github
+        id: app-token
+        if: steps.check-creds.outputs.configured == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.CAEL_KIT_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CAEL_KIT_SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: .github
+          permission-contents: write
+
+      - name: Dispatch app-release to org .github repo
+        if: steps.check-creds.outputs.configured == 'true'
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          ORG_NAME: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer ${APP_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${ORG_NAME}/.github/dispatches" \
+            -d "$(jq -n --arg repo "$REPO_NAME" --arg tag "$TAG_NAME" '{event_type: "app-release", client_payload: {repo: $repo, tag: $tag}}')"
