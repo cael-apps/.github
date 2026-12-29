@@ -24,7 +24,8 @@ Settings that GitHub does not inherit automatically are applied via [`scripts/bo
 - **Merge rules:** Squash merge only; merge commits and rebase merges disabled; delete head branch on merge; auto-merge disabled.
 - **Features:** Issues enabled; wiki, projects, and discussions disabled.
 - **Issue templates & labels:** Repositories **MUST NOT** define a local `.github/ISSUE_TEMPLATE/` directory so they automatically inherit `cael-apps/.github/.github/ISSUE_TEMPLATE/` (`config.yml` with `blank_issues_enabled: false` plus `bug_report.yml`, `localization.yml`, `theme_request.yml`, `font_request.yml`, and `feature_request.yml`). Standard labels `bug`, `enhancement`, `localization`, `theme`, `font`, and `needs-template` are provisioned by `scripts/bootstrap-repo.ps1` (or `scripts/sync-issue-labels.ps1`).
-- **Standard reusable workflows:** Every CaelApp repository **MUST** copy `templates/workflows/enforce-issue-template.yml` and (for all apps depending on `cael-kit`) `templates/workflows/sync-cael-kit.yml` into `.github/workflows/`. When promoting a new `cael-kit` app to public GitHub, register it in `cael-kit/.github/workflows/notify-downstream.yml`, `scripts/sync-cael-kit.ps1`, and the `CAEL_KIT_SYNC_TOKEN` org secret's selected repositories.
+- **Funding (`FUNDING.yml`):** Repositories **MUST NOT** define a local `.github/FUNDING.yml` file so every current and future repository automatically inherits `cael-apps/.github/.github/FUNDING.yml` (org-wide Sponsor button links: GitHub Sponsors `vrabant`, Patreon `avrabel`, Ko-fi `avrabel`, Buy Me a Coffee `avrabel`).
+- **Standard reusable workflows:** Every CaelApp repository **MUST** include `templates/workflows/enforce-issue-template.yml` and (for all apps depending on `cael-kit`) `templates/workflows/sync-cael-kit.yml` in `.github/workflows/`. Downstream `cael-kit` sync discovery is fully automatic via the org-owned `cael-kit-sync` GitHub App (installed on **All repositories**) and `scripts/sync-cael-kit.ps1` — no per-repo allowlist or token rotation is needed.
 - **Security & analysis:** Vulnerability alerts, Dependabot security updates, secret scanning, push protection, and CodeQL default setup enabled.
 - **Rulesets:**
   - **`Protect main` (`~DEFAULT_BRANCH`):** Block deletion and non-fast-forward updates; require linear history and CI status checks (`check-and-test`, `check-and-test-linux`, `security-audit`); admin bypass enabled.
@@ -140,19 +141,27 @@ For repositories backed up to a private primary Git server (`origin`) and publis
 - **Issue template enforcement (`enforce-issue-template.yml`):** Copy [`templates/workflows/enforce-issue-template.yml`](templates/workflows/enforce-issue-template.yml) into `.github/workflows/` to invoke `cael-apps/.github/.github/workflows/enforce-issue-template.yml@v1` on `issues: [opened, edited]`. The central workflow skips bots and maintainers, validates required YAML form headings with linear parsing, labels off-template issues `needs-template`, posts a single guard comment, closes them as `not_planned`, and automatically reopens them on `edited` once the required sections are filled in.
 - **Downstream `cael-kit` sync (`sync-cael-kit.yml` & `scripts/sync-cael-kit.ps1`):** Pushing a `v*` tag in `cael-kit` triggers `notify-downstream.yml` using the org-owned `cael-kit-sync` GitHub App (`CAEL_KIT_SYNC_APP_CLIENT_ID` / `CAEL_KIT_SYNC_APP_PRIVATE_KEY` installed on **All repositories**) to dynamically discover every non-archived `cael-apps` repo containing `.github/workflows/sync-cael-kit.yml` and dispatch `cael-kit-release` — zero repo-list maintenance or PAT rotation when adding new apps. Every CaelApp depending on `cael-kit` **MUST** copy [`templates/workflows/sync-cael-kit.yml`](templates/workflows/sync-cael-kit.yml) into `.github/workflows/` to invoke `.github/workflows/sync-cael-kit.yml@v1` (with `concurrency: cancel-in-progress: true`), which bumps `Cargo.toml` git tags, refreshes `Cargo.lock`, syncs `scripts/ci/cael_ui_conformance.py` and vendored `cael-ui` assets, and opens/updates PR `chore/cael-kit-<tag>`. Maintainers can also run [`scripts/sync-cael-kit.ps1`](scripts/sync-cael-kit.ps1) locally (auto-discovers all sibling `cael-kit` consumers; `-Check` to verify zero drift, `-Tag vX.Y.Z` to sync).
 - **Automated org profile updates (`update-org-profile.yml`):** Tag releases dispatch `app-release` to `cael-apps/.github`, which opens/updates PR `chore/profile-<repo>-<tag>` to keep `profile/README.md` versions current automatically.
-- **Weekly fleet health audit (`fleet-health.yml`):** Runs Mondays (and via `workflow_dispatch`) to check every active org repo for `cael-kit` tag lag, missing `sync-cael-kit.yml` / `enforce-issue-template.yml`, `profile/README.md` version drift, and unpinned third-party Actions. Stays silent when green, manages one `[Fleet Health] Drift Report` issue on drift, and auto-closes it once resolved.
+- **Weekly fleet health audit (`fleet-health.yml`):** Runs Mondays (and via `workflow_dispatch`) to check every active org repo for `cael-kit` tag lag, missing `sync-cael-kit.yml` / `enforce-issue-template.yml`, stray local `.github/FUNDING.yml` overrides, `profile/README.md` version drift (excluding `cael-app-template`), and unpinned third-party Actions. Stays silent when green, manages one `[Fleet Health] Drift Report` issue on drift, and auto-closes it once resolved.
 
 ---
 
 ## 7. Bootstrapping a New Repository
 
-From a shell with `gh` authenticated as an org owner:
+New desktop GUI CaelApps **MUST** start from the canonical template repository [`cael-apps/cael-app-template`](https://github.com/cael-apps/cael-app-template) (pre-wired with `cael-kit`, `@v1` reusable workflow stubs, SHA-pinned Actions, `sync-cael-kit.yml` so it stays current automatically, zero hardcoded hex colors, strict CSP, and a self-deleting `scripts\init-template.ps1`):
 
 ```powershell
+Set-Location C:\workspace\cael-apps
+gh repo create cael-apps/cael<tool> --template cael-apps/cael-app-template --public --clone
+Set-Location C:\workspace\cael-apps\cael<tool>
+powershell -ExecutionPolicy Bypass -File scripts\init-template.ps1 `
+  -Tool "<Tool>" `
+  -Description "Fast, single-binary offline <tool> for Windows and Linux written in Rust"
+powershell -ExecutionPolicy Bypass -File scripts\setup-local.ps1
 Set-Location C:\workspace\cael-apps\.github
 powershell -ExecutionPolicy Bypass -File scripts\bootstrap-repo.ps1 `
   -Repo "cael<tool>" `
   -Description "Fast, single-binary offline <tool> for Windows and Linux written in Rust" `
-  -Topics "rust,windows,linux,offline" `
-  -CreateRepo
+  -Topics "rust,windows,linux,offline"
 ```
+
+*(For non-GUI CLI/TUI tools or when configuring an existing repository from scratch, pass `-CreateRepo` to `bootstrap-repo.ps1` and omit local `.github/ISSUE_TEMPLATE/` and `.github/FUNDING.yml` so org defaults are inherited.)*

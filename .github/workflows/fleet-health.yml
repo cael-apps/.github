@@ -97,8 +97,14 @@ jobs:
               const wfEntries = await getJson(`https://api.github.com/repos/${org}/${repo}/contents/.github/workflows`);
               const wfNames = Array.isArray(wfEntries) ? wfEntries.map((e) => e.name) : [];
 
-              if (repo !== '.github' && !wfNames.includes('enforce-issue-template.yml')) {
-                findings.push(`- **${repo}:** missing \`.github/workflows/enforce-issue-template.yml\``);
+              if (repo !== '.github') {
+                if (!wfNames.includes('enforce-issue-template.yml')) {
+                  findings.push(`- **${repo}:** missing \`.github/workflows/enforce-issue-template.yml\``);
+                }
+                const localFunding = await getJson(`https://api.github.com/repos/${org}/${repo}/contents/.github/FUNDING.yml`);
+                if (localFunding && localFunding.type === 'file') {
+                  findings.push(`- **${repo}:** has local \`.github/FUNDING.yml\` (remove it to inherit org funding config)`);
+                }
               }
 
               for (const wf of wfNames) {
@@ -151,6 +157,8 @@ jobs:
                   }
                 }
               }
+
+              if (repo === 'cael-app-template') continue;
 
               const latestRel = await getJson(`https://api.github.com/repos/${org}/${repo}/releases/latest`);
               const relTag = latestRel && latestRel.tag_name ? latestRel.tag_name : null;
