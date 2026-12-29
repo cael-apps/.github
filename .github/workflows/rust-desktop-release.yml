@@ -21,6 +21,21 @@ on:
         required: false
         default: false
         type: boolean
+      windows_static_crt:
+        description: "Link the MSVC runtime statically for Windows release binaries"
+        required: false
+        default: false
+        type: boolean
+      use_package_action:
+        description: "Use the caller's .github/actions/package-release to stage and test artifacts before attestation"
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      CAEL_KIT_SYNC_APP_CLIENT_ID:
+        required: false
+      CAEL_KIT_SYNC_APP_PRIVATE_KEY:
+        required: false
 
 permissions:
   contents: write
@@ -29,6 +44,10 @@ permissions:
 
 jobs:
   build-windows:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -90,10 +109,17 @@ jobs:
         run: powershell -ExecutionPolicy Bypass -File scripts\generate-fixtures.ps1
 
       - name: Run tests
-        run: cargo test --target ${{ matrix.target }}
+        if: ${{ !inputs.use_package_action }}
+        run: cargo test --locked --target ${{ matrix.target }}
+
+      - name: Run full workspace tests for application packaging
+        if: inputs.use_package_action
+        run: cargo test --locked --workspace --target ${{ matrix.target }}
 
       - name: Build release binary with stripped host paths
         shell: pwsh
+        env:
+          STATIC_CRT: ${{ inputs.windows_static_crt }}
         run: |
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE ".cargo" }
           $rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE ".rustup" }
@@ -104,6 +130,7 @@ jobs:
             @{ Path = $env:GITHUB_WORKSPACE; Target = "/src" }
           )
           $flags = @()
+          if ($env:STATIC_CRT -eq "true") { $flags += "-C target-feature=+crt-static" }
           foreach ($entry in $prefixes) {
             if ([string]::IsNullOrWhiteSpace($entry.Path)) { continue }
             $clean = $entry.Path.TrimEnd('\', '/')
@@ -115,10 +142,19 @@ jobs:
             }
           }
           $env:RUSTFLAGS = (($flags | Select-Object -Unique) -join " ")
-          cargo build --release --target ${{ matrix.target }}
+          cargo build --locked --release --target ${{ matrix.target }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Stage release artifact, verify privacy, and compute SHA-256
+      - name: Stage and test packages with the caller's action
+        if: inputs.use_package_action
+        uses: ./.github/actions/package-release
+        with:
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.name }}
+          tag: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+
+      - name: Stage default Windows artifact
+        if: ${{ !inputs.use_package_action }}
         shell: pwsh
         env:
           BIN_NAME: ${{ inputs.binary_name }}
@@ -127,8 +163,19 @@ jobs:
         run: |
           $artifact = "$($env:BIN_NAME)-windows-$($env:ARCH_NAME).exe"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target\$($env:TARGET)\release\$($env:BIN_NAME).exe" "dist\$artifact"
+          $hash = (Get-FileHash "dist\$artifact" -Algorithm SHA256).Hash
+          "$hash  $artifact" | Out-File -FilePath "dist\$artifact.sha256" -Encoding ascii
+
+      - name: Verify Windows artifact, privacy and checksum
+        shell: pwsh
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+          ARCH_NAME: ${{ matrix.name }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          $artifact = "$($env:BIN_NAME)-windows-$($env:ARCH_NAME).exe"
           $exeDest = "dist\$artifact"
-          Copy-Item "target\$($env:TARGET)\release\$($env:BIN_NAME).exe" $exeDest -Force
 
           $bytes = [System.IO.File]::ReadAllBytes($exeDest)
           $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
@@ -141,7 +188,11 @@ jobs:
           }
 
           $hash = (Get-FileHash -Path $exeDest -Algorithm SHA256).Hash.ToUpperInvariant()
-          "$hash  $artifact" | Out-File -FilePath "$exeDest.sha256" -Encoding ascii
+          $original = "target\$($env:TARGET)\release\$($env:BIN_NAME).exe"
+          if ((Get-FileHash $original -Algorithm SHA256).Hash -ne $hash -or
+              (Get-Content -Raw "$exeDest.sha256").TrimEnd() -ne "$hash  $artifact") {
+            throw "Windows release artifact or checksum mismatch"
+          }
           Write-Host "SHA256 ($artifact): $hash"
 
       - name: Attest build provenance
@@ -154,8 +205,13 @@ jobs:
         with:
           name: dist-${{ matrix.name }}
           path: dist/*
+          if-no-files-found: error
 
   build-linux:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -173,10 +229,9 @@ jobs:
         env:
           BIN_NAME: ${{ inputs.binary_name }}
         run: |
-          if [[ ! "$BIN_NAME" =~ ^[a-z0-9-]+$ ]]; then
-            echo "::error::Invalid binary_name: $BIN_NAME"
-            exit 1
-          fi
+          case "$BIN_NAME" in
+            ''|*[!a-z0-9-]*) echo "::error::Invalid binary_name" >&2; exit 1 ;;
+          esac
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -192,19 +247,19 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Install Linux packaging tools (x64)
-        if: matrix.name == 'x64'
+        if: ${{ !inputs.use_package_action && matrix.name == 'x64' }}
         uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2
         with:
           tool: cargo-deb,cargo-generate-rpm
 
       - name: Install Linux packaging tools (arm64)
-        if: matrix.name == 'arm64'
+        if: ${{ !inputs.use_package_action && matrix.name == 'arm64' }}
         uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2
         with:
           tool: cargo-generate-rpm,cargo-binstall
 
       - name: Install cargo-deb via cargo-binstall (arm64)
-        if: matrix.name == 'arm64'
+        if: ${{ !inputs.use_package_action && matrix.name == 'arm64' }}
         run: cargo binstall --no-confirm cargo-deb
 
       - name: Cargo cache
@@ -225,19 +280,23 @@ jobs:
           echo "Verified release tag v$TAG_VER matches Cargo.toml"
 
       - name: Run library unit tests
-        run: cargo test --lib --target ${{ matrix.target }}
+        if: ${{ !inputs.use_package_action }}
+        run: cargo test --locked --lib --target ${{ matrix.target }}
+
+      - name: Run full workspace tests for application packaging
+        if: inputs.use_package_action
+        run: cargo test --locked --workspace --target ${{ matrix.target }}
 
       - name: Build release binary with stripped host paths
         run: |
           CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
           RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
           export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo --remap-path-prefix=${RUSTUP_HOME_DIR}=/rustup --remap-path-prefix=${HOME}=/user --remap-path-prefix=/root=/user --remap-path-prefix=/github/home=/user --remap-path-prefix=${GITHUB_WORKSPACE}=/src"
-          cargo build --release --target ${{ matrix.target }}
+          cargo build --locked --release --target ${{ matrix.target }}
 
-      - name: Stage release packages, verify privacy, and compute SHA-256
+      - name: Verify Linux binary privacy
         env:
           BIN_NAME: ${{ inputs.binary_name }}
-          ARCH_NAME: ${{ matrix.name }}
           TARGET: ${{ matrix.target }}
         run: |
           BIN="target/${TARGET}/release/${BIN_NAME}"
@@ -246,6 +305,23 @@ jobs:
             echo "Release binary unexpectedly contains host path string" >&2
             exit 1
           fi
+
+      - name: Stage and test packages with the caller's action
+        if: inputs.use_package_action
+        uses: ./.github/actions/package-release
+        with:
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.name }}
+          tag: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+
+      - name: Stage default Linux packages and compute SHA-256
+        if: ${{ !inputs.use_package_action }}
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+          ARCH_NAME: ${{ matrix.name }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          BIN="target/${TARGET}/release/${BIN_NAME}"
           ARTIFACT="${BIN_NAME}-linux-${ARCH_NAME}.tar.gz"
           mkdir -p dist/pkg
           cp "$BIN" LICENSE README.md dist/pkg/
@@ -263,9 +339,26 @@ jobs:
             cd dist
             for f in "${ARTIFACT}" "${BIN_NAME}-linux-${ARCH_NAME}.deb" "${BIN_NAME}-linux-${ARCH_NAME}.rpm"; do
               sha256sum "$f" > "${f}.sha256"
-              cat "${f}.sha256"
             done
           )
+
+      - name: Verify Linux archive and staged checksums
+        shell: bash
+        working-directory: dist
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+          TARGET: ${{ matrix.target }}
+          APP_PACKAGED: ${{ inputs.use_package_action }}
+          PREFIX: ${{ inputs.binary_name }}-linux-${{ matrix.name }}
+        run: |
+          for ext in tar.gz deb rpm; do
+            file="$PREFIX.$ext"
+            test -s "$file"
+            test "$(sha256sum "$file")" = "$(cat "$file.sha256")"
+          done
+          entry="./$BIN_NAME"
+          if [ "$APP_PACKAGED" = true ]; then entry="$BIN_NAME"; fi
+          tar -xOzf "$PREFIX.tar.gz" "$entry" | cmp - "../target/$TARGET/release/$BIN_NAME"
 
       - name: Attest build provenance (.tar.gz)
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
@@ -287,9 +380,12 @@ jobs:
         with:
           name: dist-linux-${{ matrix.name }}
           path: dist/*
+          if-no-files-found: error
 
   release:
     needs: [build-windows, build-linux]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -312,7 +408,38 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
+          pattern: dist-*
           merge-multiple: true
+
+      - name: Verify all eight release files and checksums
+        env:
+          BIN_NAME: ${{ inputs.binary_name }}
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          import os
+          from pathlib import Path
+
+          base = os.environ["BIN_NAME"]
+          files = {f"{base}-{os_name}-{arch}.{ext}"
+                   for arch in ("x64", "arm64")
+                   for os_name, ext in (("windows", "exe"), ("linux", "tar.gz"),
+                                        ("linux", "deb"), ("linux", "rpm"))}
+          dist = Path("dist")
+          expected = files | {name + ".sha256" for name in files}
+          if {p.name for p in dist.iterdir()} != expected:
+              raise SystemExit("Unexpected or incomplete release artifact set")
+          for name in sorted(files):
+              item, sidecar = dist / name, dist / (name + ".sha256")
+              if any(p.is_symlink() or not p.is_file() or not p.stat().st_size for p in (item, sidecar)):
+                  raise SystemExit(f"Missing or empty artifact or checksum for {name}")
+              digest = sha256(item.read_bytes()).hexdigest()
+              # Windows writes uppercase hashes and CRLF. Compare the exact filename.
+              line = sidecar.read_text(encoding="ascii").splitlines()
+              if line not in ([f"{digest}  {name}"], [f"{digest.upper()}  {name}"]):
+                  raise SystemExit(f"Invalid SHA-256 sidecar for {name}")
+              print(f"Verified {name}")
+          PY
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
@@ -322,6 +449,7 @@ jobs:
           draft: ${{ github.ref_type != 'tag' }}
           body_path: release-notes.md
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
             dist/${{ inputs.binary_name }}-windows-x64.exe
             dist/${{ inputs.binary_name }}-windows-x64.exe.sha256
