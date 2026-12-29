@@ -88,6 +88,16 @@ try {
         throw "Failed to update repository settings for $Org/$Repo"
     }
 
+    Write-Host "Enabling Sponsorships feature (so org .github/FUNDING.yml renders)..."
+    $repoNodeId = (gh api "repos/$Org/$Repo" --jq .node_id).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $repoNodeId) {
+        throw "Failed to look up node_id for $Org/$Repo"
+    }
+    gh api graphql -F id=$repoNodeId -f query='mutation($id:ID!){updateRepository(input:{repositoryId:$id,hasSponsorshipsEnabled:true}){repository{name hasSponsorshipsEnabled}}}' | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to enable Sponsorships feature for $Org/$Repo"
+    }
+
     Write-Host "Enabling vulnerability alerts..."
     gh api -X PUT "repos/$Org/$Repo/vulnerability-alerts" | Out-Null
     if ($LASTEXITCODE -ne 0) {
