@@ -1,0 +1,123 @@
+name: Sync cael-kit Dependency
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "cael-kit release tag (e.g. v0.10.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate cael-kit tag
+        env:
+          CAEL_KIT_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$CAEL_KIT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid cael-kit tag: $CAEL_KIT_TAG"
+            exit 1
+          fi
+
+      - name: Checkout calling repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.CAEL_KIT_SYNC_TOKEN || github.token }}
+
+      - name: Checkout cael-kit at requested tag
+        uses: actions/checkout@v7
+        with:
+          repository: cael-apps/cael-kit
+          ref: ${{ inputs.tag }}
+          path: .cael-kit-src
+          persist-credentials: false
+
+      - name: Bump cael-kit tags and sync shared assets
+        env:
+          CAEL_KIT_TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          import shutil
+
+          tag = os.environ["CAEL_KIT_TAG"].strip()
+          kit = pathlib.Path(".cael-kit-src")
+
+          cargo_files = [pathlib.Path("Cargo.toml")]
+          cargo_files.extend(sorted(pathlib.Path("crates").glob("*/Cargo.toml")))
+          cargo_files.append(pathlib.Path("app/Cargo.toml"))
+
+          line_re = re.compile(r'(git\s*=\s*"https://github\.com/cael-apps/cael-kit(?:\.git)?"[^\n]*?\btag\s*=\s*")v[^"]+(")')
+          for path in cargo_files:
+              if not path.is_file():
+                  continue
+              text = path.read_text(encoding="utf-8")
+              updated, count = line_re.subn(rf"\g<1>{tag}\g<2>", text)
+              if count:
+                  path.write_text(updated, encoding="utf-8", newline="\n")
+                  print(f"Updated {count} cael-kit tag(s) in {path}")
+
+          src_conf = kit / "scripts/ci/cael_ui_conformance.py"
+          dst_conf = pathlib.Path("scripts/ci/cael_ui_conformance.py")
+          if src_conf.is_file() and dst_conf.is_file():
+              shutil.copy2(src_conf, dst_conf)
+              print(f"Synced {dst_conf}")
+
+          ui_dir = pathlib.Path("app/ui")
+          if (ui_dir / "chrome.js").is_file():
+              for name in ("base-tokens.css", "chrome.css", "chrome.js", "i18n.js"):
+                  src = kit / "crates/cael-ui/assets" / name
+                  dst = ui_dir / name
+                  if src.is_file():
+                      shutil.copy2(src, dst)
+                      print(f"Synced {dst}")
+          PY
+          rm -rf .cael-kit-src
+
+      - name: Refresh Cargo.lock for cael-kit crates
+        run: |
+          if [ -f Cargo.lock ]; then
+            pkgs=""
+            for p in cael-core cael-i18n cael-shell cael-ui; do
+              if grep -q "name = \"$p\"" Cargo.lock; then
+                pkgs="$pkgs -p $p"
+              fi
+            done
+            if [ -n "$pkgs" ]; then
+              cargo update $pkgs
+            fi
+          fi
+
+      - name: Open or update sync PR
+        env:
+          CAEL_KIT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ secrets.CAEL_KIT_SYNC_TOKEN || github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Already synced with cael-kit $CAEL_KIT_TAG."
+            exit 0
+          fi
+          branch="chore/cael-kit-${CAEL_KIT_TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add -A
+          git commit -m "chore(deps): sync cael-kit to ${CAEL_KIT_TAG}"
+          git push --force-with-lease origin "HEAD:refs/heads/${branch}"
+
+          title="chore(deps): sync cael-kit to ${CAEL_KIT_TAG}"
+          body="Automated sync updating \`cael-kit\` git dependency tags, \`Cargo.lock\`, \`scripts/ci/cael_ui_conformance.py\`, and vendored \`cael-ui\` assets to **${CAEL_KIT_TAG}**."
+          existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing_pr" ]; then
+            gh pr edit "$existing_pr" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          fi

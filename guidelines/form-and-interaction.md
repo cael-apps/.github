@@ -23,11 +23,15 @@ Apps compose only the regions they need—never add empty chrome to imitate a la
 All multi-command desktop GUIs share the exact `#toolbar` layout provided by `cael-kit` (`cael-ui`'s `renderStandardToolbar` and `openMenuPopover`):
 
 ```text
-[File] [Edit] [View] [Commands] [About] | [quick actions]   …   [app controls] [zoom] [☀ System/Light/Dark] [📌]
+[File] [Edit] [View] [Commands] [About] | [Reload] [Sidebar/Panel] [Find/Filter] | [Secondary/Nav]   …   [App Controls] [− 100% +] [☀ System/Light/Dark] [📌]
 ```
 
-- **Left group:** Flat `.tb-menu-btn` popover triggers (`File`, `Edit`, `View`, `Commands`, `About`) with hover-scrub and `ArrowLeft`/`ArrowRight` menu switching, followed by a `.tb-sep` divider and compact `15×15` `currentColor` SVG quick actions (`26px` tall, `24px` minimum target).
-- **Right group:** Optional compact app controls (e.g., mode switcher, active file/table chip), optional `.zoom-group`, ending with **`☀ System`/`Light`/`Dark`** (`#btn-theme`, `Ctrl+Shift+T`) and **`📌` Always on Top** (`#btn-pin`, `Ctrl+Shift+P`).
+- **Left group:** Flat `.tb-menu-btn` popover triggers (`File`, `Edit`, `View`, `Commands`, `About`) with hover-scrub and `ArrowLeft`/`ArrowRight` menu switching.
+- **Structured `standardActions` slot:** Optional `reload`, `sidebar`, and `find` actions in that exact order after a `.tb-sep` divider, enforced **icon-only** (`15×15` `currentColor` SVG, zero inline text labels, descriptive hover `title` + `aria-label`). Apps whose primary workflow has no document reload/sidebar/find bar (e.g., `CaelBit`) omit `standardActions`.
+- **Structured `secondaryActions` slot:** Optional app-specific navigation or quick actions (e.g., `Up` in `CaelDIR`, `Back`/`Forward` in `CaelMark`) placed **after** `standardActions` behind a second `.tb-sep` divider, icon-only by default (opt in with `allowLabel: true` only when justified).
+- **No toolbar `Save` buttons:** Saving lives exclusively in `File → Save` and `Ctrl+S` (with the dirty `●` indicator in the titlebar/tab) to avoid redundant toolbar chrome.
+- **Right group:** Optional compact app controls (e.g., mode switcher, active file/table chip), **Zoom controls** (`.zoom-group`: `−`, tabular-nums `min-width: 44px` `#btn-zoom-reset`, `+` for `50%`–`250%`), centered fixed-minimum-width **`☀ System`/`Light`/`Dark`** (`#btn-theme`, `min-width: 84px; justify-content: center;`, `Ctrl+Shift+T`) so right-hand controls never shift when cycling theme names, and **`📌` Always on Top** (`#btn-pin`, `Ctrl+Shift+P`).
+- **Conformance check:** WebView UI suites call `cael_ui_conformance.assert_standard_toolbar(...)` to verify slot ordering, icon-only standard actions, absent `#btn-save`, trailing `.zoom-group` → `#btn-theme` → `#btn-pin`, and zero horizontal drift when cycling `#btn-theme`.
 - **No duplicate brand mark or trailing gear icon:** The app icon and name live in the native OS titlebar, and **`Preferences…`** lives under `File → Preferences… (Ctrl+,)` and `Commands` (`Ctrl+K`) rather than a trailing `⚙` button.
 
 ---
