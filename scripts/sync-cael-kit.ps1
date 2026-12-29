@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$Tag = "",
+    [string[]]$Repos = @(),
     [switch]$Check,
     [string]$WorkspaceRoot = ""
 )
@@ -11,7 +12,6 @@ if (-not $WorkspaceRoot) {
     $WorkspaceRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
 
-$apps = @("caelbit", "caelcsv", "caeldir", "caeljson", "caelmark", "caelrename")
 $kitDir = Join-Path $WorkspaceRoot "cael-kit"
 $kitCargo = Join-Path $kitDir "Cargo.toml"
 
@@ -33,6 +33,7 @@ if ($Tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
 }
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$kitUrlRegex = [regex]'git\s*=\s*"https://github\.com/cael-apps/cael-kit(?:\.git)?"'
 $tagRegex = [regex]'(git\s*=\s*"https://github\.com/cael-apps/cael-kit(?:\.git)?"[^\r\n]*?\btag\s*=\s*")v[^"]+(")'
 $vendoredFiles = @("base-tokens.css", "chrome.css", "chrome.js", "i18n.js")
 $kitConf = Join-Path $kitDir "scripts\ci\cael_ui_conformance.py"
@@ -58,6 +59,23 @@ function Get-CargoFilesForApp {
     $appCargo = Join-Path $AppDir "app\Cargo.toml"
     if (Test-Path $appCargo) { $list.Add($appCargo) }
     return $list
+}
+
+if ($Repos.Count -gt 0) {
+    $apps = @($Repos)
+} else {
+    $discovered = [System.Collections.Generic.List[string]]::new()
+    Get-ChildItem -Directory -Path $WorkspaceRoot | Sort-Object Name | ForEach-Object {
+        if ($_.Name -eq ".github" -or $_.Name -eq "cael-kit") { return }
+        foreach ($cf in (Get-CargoFilesForApp $_.FullName)) {
+            $text = [System.IO.File]::ReadAllText($cf)
+            if ($kitUrlRegex.IsMatch($text)) {
+                $discovered.Add($_.Name)
+                break
+            }
+        }
+    }
+    $apps = $discovered.ToArray()
 }
 
 $rows = [System.Collections.Generic.List[pscustomobject]]::new()
@@ -162,7 +180,7 @@ foreach ($app in $apps) {
     })
 }
 
-Write-Host "Target cael-kit tag: $Tag"
+Write-Host "Target cael-kit tag: $Tag (repos: $($apps -join ', '))"
 $rows | Format-Table -AutoSize
 
 if ($Check -and $hasDrift) {
