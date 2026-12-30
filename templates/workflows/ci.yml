@@ -18,5 +18,6 @@ jobs:
     with:
       biome_targets: "assets/app.js assets/app.css"
       locales_dir: "locales"
+      strict_locales: true
       generate_fixtures: false
       winget_validate: false

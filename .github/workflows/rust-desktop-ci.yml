@@ -18,6 +18,11 @@ on:
         required: false
         default: "locales"
         type: string
+      strict_locales:
+        description: "Pass --strict to check_locales.py"
+        required: false
+        default: true
+        type: boolean
       generate_fixtures:
         description: "Run scripts/generate-fixtures.ps1 before tests"
         required: false
@@ -62,6 +67,11 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
 
+      - name: Generate synthetic test fixtures
+        if: inputs.generate_fixtures
+        shell: pwsh
+        run: ./scripts/generate-fixtures.ps1
+
       - name: Test
         run: cargo test
 
@@ -85,7 +95,16 @@ jobs:
         shell: pwsh
         run: |
           if (Test-Path packaging\winget) {
-            winget validate --manifest packaging\winget
+            $tempManifest = Join-Path $env:RUNNER_TEMP "winget-validate"
+            if (Test-Path $tempManifest) { Remove-Item -Recurse -Force $tempManifest }
+            Copy-Item -Path "packaging\winget" -Destination $tempManifest -Recurse -Force
+            Get-ChildItem -Path $tempManifest -Filter "*.installer.yaml" -File | ForEach-Object {
+              $updated = (Get-Content -Raw $_.FullName) `
+                -replace "REPLACE_WITH_X64_RELEASE_SHA256", ("0" * 64) `
+                -replace "REPLACE_WITH_ARM64_RELEASE_SHA256", ("1" * 64)
+              Set-Content -Path $_.FullName -Value $updated -NoNewline
+            }
+            winget validate --manifest $tempManifest --disable-interactivity
           }
 
   check-and-test-linux:
@@ -97,9 +116,14 @@ jobs:
         if: inputs.locales_dir != ''
         env:
           LOCALES_DIR: ${{ inputs.locales_dir }}
+          STRICT_LOCALES: ${{ inputs.strict_locales }}
         run: |
           python3 -I scripts/ci/check_locales.py --self-test
-          python3 -I scripts/ci/check_locales.py --strict "$LOCALES_DIR"
+          if [ "$STRICT_LOCALES" = "true" ]; then
+            python3 -I scripts/ci/check_locales.py --strict "$LOCALES_DIR"
+          else
+            python3 -I scripts/ci/check_locales.py "$LOCALES_DIR"
+          fi
 
       - name: Install GTK and WebKitGTK dependencies
         run: |
@@ -119,6 +143,11 @@ jobs:
 
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
+
+      - name: Generate synthetic test fixtures
+        if: inputs.generate_fixtures
+        shell: pwsh
+        run: ./scripts/generate-fixtures.ps1
 
       - name: Test
         run: cargo test

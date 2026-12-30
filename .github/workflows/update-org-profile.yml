@@ -19,8 +19,8 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: update-org-profile-${{ github.event.client_payload.repo || inputs.repo }}
-  cancel-in-progress: true
+  group: update-org-profile
+  cancel-in-progress: false
 
 jobs:
   update-profile:
@@ -66,6 +66,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ steps.app-token.outputs.token || github.token }}
+          fetch-depth: 0
+
+      - name: Prepare rolling profile PR branch
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+        run: |
+          branch="chore/profile-versions"
+          existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing_pr" ] && git fetch origin "$branch"; then
+            git checkout -B "$branch" "origin/$branch"
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              git checkout -B "$branch" origin/main
+            fi
+          else
+            git checkout -B "$branch" origin/main
+          fi
 
       - name: Update profile/README.md version
         env:
@@ -82,26 +99,23 @@ jobs:
           text = path.read_text(encoding="utf-8")
           needle = f"](https://github.com/cael-apps/{repo})"
           lines = text.splitlines(keepends=True)
-          matched = False
-          updated = False
-          for i, line in enumerate(lines):
-              if needle in line:
-                  matched = True
-                  new_line, count = re.subn(r"Public \(`v[^`]+`\)", f"Public (`{tag}`)", line)
-                  if count and new_line != line:
-                      lines[i] = new_line
-                      updated = True
-                  break
-          if not matched:
+          matches = [i for i, line in enumerate(lines) if needle in line]
+          if len(matches) > 1:
+              raise SystemExit(f"::error::Duplicate rows found for {repo} in profile/README.md ({len(matches)} matches).")
+          if not matches:
               print(f"::warning::No row found for {repo} in profile/README.md; add it manually once.")
-          elif updated:
-              path.write_text("".join(lines), encoding="utf-8")
-              print(f"Updated {repo} to {tag} in profile/README.md")
           else:
-              print(f"{repo} is already listed as {tag} in profile/README.md")
+              i = matches[0]
+              new_line, count = re.subn(r"Public \(`v[^`]+`\)", f"Public (`{tag}`)", lines[i])
+              if count and new_line != lines[i]:
+                  lines[i] = new_line
+                  path.write_text("".join(lines), encoding="utf-8")
+                  print(f"Updated {repo} to {tag} in profile/README.md")
+              else:
+                  print(f"{repo} is already listed as {tag} in profile/README.md")
           PY
 
-      - name: Open or update profile PR
+      - name: Open or update rolling profile PR
         env:
           APP_REPO: ${{ github.event.client_payload.repo || inputs.repo }}
           APP_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
@@ -112,7 +126,7 @@ jobs:
             echo "No profile/README.md changes needed."
             exit 0
           fi
-          branch="chore/profile-${APP_REPO}-${APP_TAG}"
+          branch="chore/profile-versions"
           git_name="github-actions[bot]"
           git_email="41898282+github-actions[bot]@users.noreply.github.com"
           if [ -n "$APP_SLUG" ]; then
@@ -124,13 +138,12 @@ jobs:
           fi
           git config user.name "$git_name"
           git config user.email "$git_email"
-          git checkout -B "$branch"
           git add profile/README.md
           git commit -m "docs(profile): update ${APP_REPO} to ${APP_TAG}"
           git push --force-with-lease origin "HEAD:refs/heads/${branch}"
 
-          title="docs(profile): update ${APP_REPO} to ${APP_TAG}"
-          body="Automated update after **${APP_REPO}** published release **${APP_TAG}**."
+          title="docs(profile): update released app versions"
+          body="Rolling automated update of released app versions in \`profile/README.md\`. Latest: **${APP_REPO}** → **${APP_TAG}**."
           existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
           if [ -n "$existing_pr" ]; then
             gh pr edit "$existing_pr" --title "$title" --body "$body"

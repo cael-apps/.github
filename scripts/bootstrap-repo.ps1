@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Description,
     [string]$Topics = "",
-    [string]$RequiredChecks = "check-and-test,check-and-test-linux,security-audit",
+    [string]$RequiredChecks = "ci / check-and-test,ci / check-and-test-linux,ci / security-audit",
     [switch]$CreateRepo,
     [switch]$SkipCodeQL,
     [switch]$SkipRequiredChecks

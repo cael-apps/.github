@@ -10,7 +10,8 @@ Use these checklists when auditing a **new** Cael app or **migrating** an existi
 - [ ] Naming matches `Cael<Tool>` (display), `cael<tool>` (binary/crate/repo), `Cael.Cael<Tool>` (Winget ID).
 - [ ] Runtime paths nested under `%APPDATA%\Cael\Cael<Tool>\` / `%LOCALAPPDATA%\Cael\Cael<Tool>\` (Windows) and `~/.config/cael/cael<tool>/` / `~/.local/share/cael/cael<tool>/` (Linux).
 - [ ] New desktop GUI apps start from `cael-apps/cael-app-template` (`scripts\init-template.ps1` + `scripts\setup-local.ps1`).
-- [ ] Git hooks, local path remapping (`--remap-path-prefix`), CI (`check-and-test`, `check-and-test-linux`, `security-audit`), and `bootstrap-repo.ps1` applied per [`STANDARDS.md`](../STANDARDS.md).
+- [ ] Git hooks (`.githooks/pre-commit` and Python-only `.githooks/pre-push` running `scripts/tidy_builds.py`), local path remapping (`--remap-path-prefix`), CI (`rust-desktop-ci.yml@v1` or `check-and-test`, `check-and-test-linux`, `security-audit`), and `bootstrap-repo.ps1` applied per [`STANDARDS.md`](../STANDARDS.md).
+- [ ] `SECURITY.md` lists `Latest release | Yes` in Supported Versions.
 - [ ] No local `.github/ISSUE_TEMPLATE/` or `.github/FUNDING.yml` override (so org templates and funding links are inherited automatically).
 - [ ] `README.md` (with Privacy Policy & Code Signing Policy), `CHANGELOG.md` (Keep a Changelog + SemVer), `LICENSE`, and `THIRD_PARTY_LICENSES.md` (when bundling assets) present.
 - [ ] Zero PII, local paths, credentials, or private hostnames in tracked files or release binaries.

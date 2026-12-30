@@ -45,6 +45,7 @@ jobs:
           ORG_NAME: ${{ github.repository_owner }}
         with:
           script: |
+            const crypto = require('crypto');
             const fs = require('fs');
             const org = process.env.ORG_NAME;
             const headers = {
@@ -53,6 +54,10 @@ jobs:
               'X-GitHub-Api-Version': '2022-11-28',
               'User-Agent': 'cael-fleet-health',
             };
+
+            function sha256Normalized(text) {
+              return crypto.createHash('sha256').update(text.replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+            }
 
             async function getJson(url) {
               const res = await fetch(url, { headers });
@@ -105,13 +110,38 @@ jobs:
 
             const profileText = fs.readFileSync('profile/README.md', 'utf8');
             const profileVersions = new Map();
+            const profileCounts = new Map();
             for (const line of profileText.split(/\r?\n/)) {
               const rm = line.match(/\]\(https:\/\/github\.com\/cael-apps\/([a-z0-9-]+)\)/);
-              const vm = line.match(/Public \(`(v[^`]+)`\)/);
-              if (rm && vm) profileVersions.set(rm[1], vm[1]);
+              if (rm && line.trimStart().startsWith('|')) {
+                const name = rm[1];
+                profileCounts.set(name, (profileCounts.get(name) || 0) + 1);
+                const vm = line.match(/Public \(`(v[^`]+)`\)/);
+                if (vm) profileVersions.set(name, vm[1]);
+              }
             }
 
             const findings = [];
+            for (const [name, count] of profileCounts.entries()) {
+              if (count > 1) {
+                findings.push(`- **profile/README.md:** duplicate catalog row for \`${name}\` (${count}x)`);
+              }
+            }
+
+            const canonicalFiles = [
+              { src: 'templates/ci/privacy_check.py', dst: 'scripts/ci/privacy_check.py' },
+              { src: 'templates/ci/privacy-patterns.txt', dst: 'scripts/ci/privacy-patterns.txt' },
+              { src: 'templates/ci/already_passed.py', dst: 'scripts/ci/already_passed.py' },
+              { src: 'templates/ci/check_locales.py', dst: 'scripts/ci/check_locales.py' },
+              { src: 'templates/ci/cael_ui_conformance.py', dst: 'scripts/ci/cael_ui_conformance.py' },
+              { src: 'templates/tidy_builds.py', dst: 'scripts/tidy_builds.py' },
+              { src: 'templates/dependabot.yml', dst: '.github/dependabot.yml' },
+              { src: 'templates/githooks/pre-push', dst: '.githooks/pre-push' },
+            ].map((f) => ({
+              ...f,
+              sha: sha256Normalized(fs.readFileSync(f.src, 'utf8')),
+            }));
+
             const kitTagRe = /git\s*=\s*"https:\/\/github\.com\/cael-apps\/cael-kit(?:\.git)?"[^\n]*?\btag\s*=\s*"(v[^"]+)"/g;
             const usesRe = /^\s*(?:-\s*)?uses:\s*['"]?([^'"\s#]+)['"]?/;
             const shaRefRe = /@[0-9a-f]{40}$/i;
@@ -132,6 +162,14 @@ jobs:
                 const localFunding = await getJson(`https://api.github.com/repos/${org}/${repo}/contents/.github/FUNDING.yml`);
                 if (localFunding && localFunding.type === 'file') {
                   findings.push(`- **${repo}:** has local \`.github/FUNDING.yml\` (remove it to inherit org funding config)`);
+                }
+                for (const cf of canonicalFiles) {
+                  const remoteText = await getTextFile(repo, cf.dst);
+                  if (remoteText === null) {
+                    findings.push(`- **${repo}:** missing \`${cf.dst}\``);
+                  } else if (sha256Normalized(remoteText) !== cf.sha) {
+                    findings.push(`- **${repo}:** \`${cf.dst}\` drifted from \`.github/${cf.src}\``);
+                  }
                 }
               }
 

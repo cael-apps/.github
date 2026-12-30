@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install PyYAML
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-yaml
+
+      - name: Run release workflow regression tests
+        run: python3 -I tests/test_desktop_release.py
+
+      - name: Run tidy_builds.py self-tests
+        run: python3 -I templates/tidy_builds.py --test
+
+      - name: Run shared CI helper self-tests
+        run: |
+          python3 -I templates/ci/already_passed.py --self-test
+          python3 -I templates/ci/check_locales.py --self-test
+          python3 -I templates/ci/cael_ui_conformance.py --self-test
+          python3 -I -c 'import sys; from pathlib import Path; sys.path.insert(0, "templates/ci"); import privacy_check; privacy_check.run_self_test(Path("templates/ci/privacy-patterns.txt"))'
+
+      - name: Validate workflows, SHA pins, and profile/README.md uniqueness
+        run: |
+          python3 - <<'PY'
+          import re
+          from collections import Counter
+          from pathlib import Path
+          import yaml
+
+          wf_files = sorted(Path(".github/workflows").glob("*.yml")) + sorted(Path("templates/workflows").glob("*.yml"))
+          uses_re = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^'\"\s#]+)['\"]?")
+          sha_re = re.compile(r"@[0-9a-f]{40}$", re.IGNORECASE)
+          errors = []
+
+          for wf in wf_files:
+              text = wf.read_text(encoding="utf-8")
+              try:
+                  yaml.safe_load(text)
+              except Exception as exc:
+                  errors.append(f"{wf}: invalid YAML: {exc}")
+              for line_no, line in enumerate(text.splitlines(), 1):
+                  m = uses_re.match(line)
+                  if not m:
+                      continue
+                  ref = m.group(1)
+                  if ref.startswith("./") or ref.startswith("cael-apps/.github/"):
+                      continue
+                  if not sha_re.search(ref):
+                      errors.append(f"{wf}:{line_no}: unpinned action {ref}")
+
+          profile = Path("profile/README.md").read_text(encoding="utf-8")
+          repos = Counter()
+          for line in profile.splitlines():
+              m = re.search(r"\]\(https://github\.com/cael-apps/([a-z0-9-]+)\)", line)
+              if m and line.lstrip().startswith("|"):
+                  repos[m.group(1)] += 1
+          for repo, count in sorted(repos.items()):
+              if count > 1:
+                  errors.append(f"profile/README.md: duplicate row for {repo} ({count}x)")
+
+          if errors:
+              for err in errors:
+                  print(f"::error::{err}")
+              raise SystemExit(1)
+          print(f"Validated {len(wf_files)} workflow files and {len(repos)} unique profile catalog rows.")
+          PY
