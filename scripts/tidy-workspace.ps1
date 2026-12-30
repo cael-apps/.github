@@ -68,5 +68,7 @@ foreach ($repo in $repos) {
 Write-Host ""
 Write-Host ("Total before: {0:N2} GB" -f ($totalBefore / 1GB))
 if (-not $Look) {
-    Write-Host ("Total after:  {0:N2} GB (reclaimed {1:N2} GB)" -f ($totalAfter / 1GB, ($totalBefore - $totalAfter) / 1GB))
+    $afterGb = $totalAfter / 1GB
+    $savedGb = ($totalBefore - $totalAfter) / 1GB
+    Write-Host ("Total after:  {0:N2} GB (reclaimed {1:N2} GB)" -f $afterGb, $savedGb)
 }
