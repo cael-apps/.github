@@ -173,3 +173,19 @@ powershell -ExecutionPolicy Bypass -File scripts\bootstrap-repo.ps1 `
 ```
 
 *(For non-GUI CLI/TUI tools or when configuring an existing repository from scratch, pass `-CreateRepo` to `bootstrap-repo.ps1` and omit local `.github/ISSUE_TEMPLATE/` and `.github/FUNDING.yml` so org defaults are inherited.)*
+
+### Local-First Prototyping
+
+To scaffold a new CaelApp locally or offline before creating a GitHub repository — while keeping [`cael-apps/cael-app-template`](https://github.com/cael-apps/cael-app-template) as the single source of truth — run `scripts\new-local-app.ps1`:
+
+```powershell
+Set-Location C:\workspace\cael-apps\.github
+powershell -ExecutionPolicy Bypass -File scripts\new-local-app.ps1 `
+  -Tool "<Tool>" `
+  -Description "Fast, single-binary offline <tool> for Windows and Linux written in Rust"
+```
+
+- Pass `-ScaffoldOnly` for non-`tao`/`wry` apps that only need the shared hooks, CI workflows, privacy/conformance scripts, build tidier, and docs.
+- Pass `-SkipPull` to scaffold offline from the existing local `cael-app-template` copy without running `git pull`.
+- Pass `-DryRun` to preview the source, destination, mode, and file count without writing anything.
+- When ready to publish, create and configure the public repository with `scripts\bootstrap-repo.ps1 -CreateRepo -Repo cael<tool> -Description "..." -Topics "rust,windows,linux,offline"`.
