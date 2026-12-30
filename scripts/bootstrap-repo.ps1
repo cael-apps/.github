@@ -38,14 +38,24 @@ function Upsert-Ruleset {
         [string]$OrgName,
         [string]$RepoName,
         [object]$Payload,
-        [object[]]$Existing
+        [System.Collections.IEnumerable]$Existing
     )
     $name = $Payload.name
-    $match = $Existing | Where-Object { $_.name -eq $name } | Select-Object -First 1
+    $match = $null
+    foreach ($item in $Existing) {
+        if ($null -ne $item -and $item.name -eq $name) {
+            $match = $item
+            break
+        }
+    }
     $file = Write-JsonTemp -Data $Payload -Label ($name -replace '[^a-zA-Z0-9]+', '-')
-    if ($match) {
-        Write-Host "Updating ruleset '$name' (id=$($match.id))..."
-        gh api -X PUT "repos/$OrgName/$RepoName/rulesets/$($match.id)" --input $file | Out-Null
+    if ($null -ne $match) {
+        $matchId = "$($match.id)".Trim()
+        if ($matchId -notmatch '^\d+$') {
+            throw "Invalid ruleset id '$matchId' for ruleset '$name' on $OrgName/$RepoName"
+        }
+        Write-Host "Updating ruleset '$name' (id=$matchId)..."
+        gh api -X PUT "repos/$OrgName/$RepoName/rulesets/$matchId" --input $file | Out-Null
     } else {
         Write-Host "Creating ruleset '$name'..."
         gh api -X POST "repos/$OrgName/$RepoName/rulesets" --input $file | Out-Null
@@ -138,7 +148,18 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to read existing rulesets for $Org/$Repo"
     }
-    $existing = @($existingRaw | ConvertFrom-Json)
+    $existingJson = ($existingRaw -join "`n").Trim()
+    $existing = [System.Collections.Generic.List[object]]::new()
+    if ($existingJson) {
+        $parsed = ConvertFrom-Json -InputObject $existingJson
+        if ($parsed -is [System.Array]) {
+            foreach ($item in $parsed) {
+                $existing.Add($item)
+            }
+        } elseif ($null -ne $parsed) {
+            $existing.Add($parsed)
+        }
+    }
 
     $mainRules = [System.Collections.Generic.List[object]]::new()
     $mainRules.Add(@{ type = "deletion" })
