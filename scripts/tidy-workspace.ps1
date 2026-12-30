@@ -20,12 +20,24 @@ function Get-DirSizeBytes {
     return [int64]$sum
 }
 
-$pyCmd = Get-Command python3 -ErrorAction SilentlyContinue
-if (-not $pyCmd) { $pyCmd = Get-Command python -ErrorAction SilentlyContinue }
-if (-not $pyCmd) {
-    throw "Python 3 not found on PATH."
+function Find-WorkingPython {
+    foreach ($candidate in @("python", "python3", "py")) {
+        $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
+        if (-not $cmd) { continue }
+        try {
+            $testArgs = if ($candidate -eq "py") { @("-3", "-c", "import sys") } else { @("-c", "import sys") }
+            & $cmd.Source @testArgs 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                return @{ Source = $cmd.Source; Prefix = $(if ($candidate -eq "py") { @("-3") } else { @() }) }
+            }
+        } catch {
+            continue
+        }
+    }
+    throw "No working Python 3 interpreter found on PATH."
 }
 
+$py = Find-WorkingPython
 $repos = Get-ChildItem -LiteralPath $WorkspaceRoot -Directory | Sort-Object Name
 $totalBefore = [int64]0
 $totalAfter = [int64]0
@@ -44,7 +56,8 @@ foreach ($repo in $repos) {
     $before = Get-DirSizeBytes -Path $targetPath
     $totalBefore += $before
     Write-Host "=== $($repo.Name) (before: $([math]::Round($before / 1GB, 2)) GB) ==="
-    & $pyCmd.Source -I $scriptPath @tidyArgs
+    $pyPrefix = $py.Prefix
+    & $py.Source @pyPrefix -I $scriptPath @tidyArgs
     $after = if ($Look) { $before } else { Get-DirSizeBytes -Path $targetPath }
     $totalAfter += $after
     if (-not $Look) {

@@ -15,12 +15,13 @@ if [ ! -f "target/CACHEDIR.TAG" ] || [ ! -f "scripts/tidy_builds.py" ]; then
   exit 0
 fi
 
+# Probe interpreters so Windows Store python3.exe stub aliases are skipped.
 py=""
-if command -v python3 >/dev/null 2>&1; then
-  py="python3"
-elif command -v python >/dev/null 2>&1; then
+if command -v python >/dev/null 2>&1 && python -c "import sys" >/dev/null 2>&1; then
   py="python"
-elif command -v py >/dev/null 2>&1; then
+elif command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then
+  py="python3"
+elif command -v py >/dev/null 2>&1 && py -3 -c "import sys" >/dev/null 2>&1; then
   py="py -3"
 else
   exit 0
