@@ -3,20 +3,12 @@ name: Update Org Profile Version
 on:
   repository_dispatch:
     types: [app-release]
+  schedule:
+    - cron: "17 6 * * *"
   workflow_dispatch:
-    inputs:
-      repo:
-        description: "Application repository name (e.g. caeldir)"
-        required: true
-        type: string
-      tag:
-        description: "Published release tag (e.g. v0.6.0)"
-        required: true
-        type: string
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: update-org-profile
@@ -26,20 +18,6 @@ jobs:
   update-profile:
     runs-on: ubuntu-latest
     steps:
-      - name: Validate inputs
-        env:
-          APP_REPO: ${{ github.event.client_payload.repo || inputs.repo }}
-          APP_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
-        run: |
-          if [[ ! "$APP_REPO" =~ ^[a-z0-9-]+$ ]]; then
-            echo "::error::Invalid repo name: $APP_REPO"
-            exit 1
-          fi
-          if [[ ! "$APP_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Invalid release tag: $APP_TAG"
-            exit 1
-          fi
-
       - name: Check GitHub App secrets
         id: check-creds
         env:
@@ -53,80 +31,53 @@ jobs:
             echo "::warning::CAEL_KIT_SYNC_APP_CLIENT_ID / CAEL_KIT_SYNC_APP_PRIVATE_KEY not configured; falling back to GITHUB_TOKEN."
           fi
 
-      - name: Create GitHub App installation token
-        id: app-token
+      - name: Create read-only org GitHub App token
+        id: read-token
         if: steps.check-creds.outputs.configured == 'true'
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ secrets.CAEL_KIT_SYNC_APP_CLIENT_ID }}
           private-key: ${{ secrets.CAEL_KIT_SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-contents: read
+
+      - name: Create write GitHub App token scoped to .github
+        id: write-token
+        if: steps.check-creds.outputs.configured == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.CAEL_KIT_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CAEL_KIT_SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: .github
           permission-contents: write
-          permission-pull-requests: write
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ steps.app-token.outputs.token || github.token }}
+          token: ${{ steps.write-token.outputs.token || github.token }}
+          ref: main
           fetch-depth: 0
 
-      - name: Prepare rolling profile PR branch
+      - name: Render published apps catalog from GitHub Releases
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GITHUB_TOKEN: ${{ steps.read-token.outputs.token || github.token }}
+          ORG_NAME: ${{ github.repository_owner }}
         run: |
-          branch="chore/profile-versions"
-          existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
-          if [ -n "$existing_pr" ] && git fetch origin "$branch"; then
-            git checkout -B "$branch" "origin/$branch"
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              git checkout -B "$branch" origin/main
-            fi
-          else
-            git checkout -B "$branch" origin/main
-          fi
+          python3 -I scripts/render_org_profile.py --self-test
+          python3 -I scripts/render_org_profile.py --org "$ORG_NAME" --profile profile/README.md --write
 
-      - name: Update profile/README.md version
+      - name: Commit and push profile/README.md to main
         env:
-          APP_REPO: ${{ github.event.client_payload.repo || inputs.repo }}
-          APP_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+          APP_REPO: ${{ github.event.client_payload.repo || '' }}
+          APP_TAG: ${{ github.event.client_payload.tag || '' }}
+          APP_SLUG: ${{ steps.write-token.outputs.app-slug || '' }}
+          GH_TOKEN: ${{ steps.write-token.outputs.token || github.token }}
         run: |
-          python3 - <<'PY'
-          import os, re
-          from pathlib import Path
-
-          repo = os.environ["APP_REPO"].strip()
-          tag = os.environ["APP_TAG"].strip()
-          path = Path("profile/README.md")
-          text = path.read_text(encoding="utf-8")
-          needle = f"](https://github.com/cael-apps/{repo})"
-          lines = text.splitlines(keepends=True)
-          matches = [i for i, line in enumerate(lines) if needle in line]
-          if len(matches) > 1:
-              raise SystemExit(f"::error::Duplicate rows found for {repo} in profile/README.md ({len(matches)} matches).")
-          if not matches:
-              print(f"::warning::No row found for {repo} in profile/README.md; add it manually once.")
-          else:
-              i = matches[0]
-              new_line, count = re.subn(r"Public \(`v[^`]+`\)", f"Public (`{tag}`)", lines[i])
-              if count and new_line != lines[i]:
-                  lines[i] = new_line
-                  path.write_text("".join(lines), encoding="utf-8")
-                  print(f"Updated {repo} to {tag} in profile/README.md")
-              else:
-                  print(f"{repo} is already listed as {tag} in profile/README.md")
-          PY
-
-      - name: Open or update rolling profile PR
-        env:
-          APP_REPO: ${{ github.event.client_payload.repo || inputs.repo }}
-          APP_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
-        run: |
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "No profile/README.md changes needed."
+          if git diff --quiet -- profile/README.md; then
+            echo "profile/README.md is already up to date."
             exit 0
           fi
-          branch="chore/profile-versions"
+
           git_name="github-actions[bot]"
           git_email="41898282+github-actions[bot]@users.noreply.github.com"
           if [ -n "$APP_SLUG" ]; then
@@ -136,17 +87,24 @@ jobs:
               git_email="${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
             fi
           fi
+
+          commit_msg="docs(profile): sync published apps catalog"
+          if [[ "$APP_REPO" =~ ^[a-z0-9-]+$ ]] && [[ "$APP_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            commit_msg="docs(profile): sync published apps (${APP_REPO} ${APP_TAG})"
+          fi
+
           git config user.name "$git_name"
           git config user.email "$git_email"
           git add profile/README.md
-          git commit -m "docs(profile): update ${APP_REPO} to ${APP_TAG}"
-          git push --force-with-lease origin "HEAD:refs/heads/${branch}"
+          git commit -m "$commit_msg"
 
-          title="docs(profile): update released app versions"
-          body="Rolling automated update of released app versions in \`profile/README.md\`. Latest: **${APP_REPO}** → **${APP_TAG}**."
-          existing_pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
-          if [ -n "$existing_pr" ]; then
-            gh pr edit "$existing_pr" --title "$title" --body "$body"
-          else
-            gh pr create --base main --head "$branch" --title "$title" --body "$body"
-          fi
+          for attempt in 1 2; do
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 2 ]; then
+              exit 1
+            fi
+            git fetch origin main
+            git rebase origin/main
+          done

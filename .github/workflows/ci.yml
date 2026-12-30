@@ -29,6 +29,9 @@ jobs:
       - name: Run tidy_builds.py self-tests
         run: python3 -I templates/tidy_builds.py --test
 
+      - name: Run render_org_profile.py self-tests
+        run: python3 -I scripts/render_org_profile.py --self-test
+
       - name: Run shared CI helper self-tests
         run: |
           python3 -I templates/ci/already_passed.py --self-test
@@ -66,6 +69,12 @@ jobs:
                       errors.append(f"{wf}:{line_no}: unpinned action {ref}")
 
           profile = Path("profile/README.md").read_text(encoding="utf-8")
+          begin_marker = "<!-- BEGIN:AUTO-APPS -->"
+          end_marker = "<!-- END:AUTO-APPS -->"
+          if profile.count(begin_marker) != 1 or profile.count(end_marker) != 1:
+              errors.append("profile/README.md: must contain exactly one AUTO-APPS BEGIN/END marker pair")
+          elif profile.index(end_marker) < profile.index(begin_marker):
+              errors.append("profile/README.md: AUTO-APPS END marker appears before BEGIN marker")
           repos = Counter()
           for line in profile.splitlines():
               m = re.search(r"\]\(https://github\.com/cael-apps/([a-z0-9-]+)\)", line)

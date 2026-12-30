@@ -10,14 +10,19 @@ Fast, single-binary, offline-first, security-hardened native desktop application
 
 ## Applications
 
+<!-- BEGIN:AUTO-APPS -->
 | App | Description | Status |
 | :---: | --- | --- |
-| [<img src="https://raw.githubusercontent.com/cael-apps/caelbit/main/app/icons/icon-128.png" width="48" height="48" alt=""><br>**CaelBit**](https://github.com/cael-apps/caelbit) | Fast, offline memory scanner and table editor for single-player PC games with pointer scanning, Rhai extensions, and opt-in local Claude MCP | Public (`v0.21.0`) |
-| [<img src="https://raw.githubusercontent.com/cael-apps/caelcsv/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelCSV**](https://github.com/cael-apps/caelcsv) | Fast, offline CSV, TSV & delimited-table viewer, spreadsheet-lite editor, filterable grid, column profiler, and formula-safe exporter | Public (`v0.6.0`) |
-| [<img src="https://raw.githubusercontent.com/cael-apps/caeldir/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelDIR**](https://github.com/cael-apps/caeldir) | Fast, offline disk usage analyzer with interactive treemap, expandable folder tree, and extension breakdown | Public (`v0.6.0`) |
-| [<img src="https://raw.githubusercontent.com/cael-apps/caeljson/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelJSON**](https://github.com/cael-apps/caeljson) | Fast, offline JSON, JSONL & NDJSON viewer, tree explorer, JSONPath inspector, and editor | Public (`v0.6.0`) |
-| [<img src="https://raw.githubusercontent.com/cael-apps/caelmark/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelMark**](https://github.com/cael-apps/caelmark) | Fast, offline Markdown viewer and editor with live split preview, syntax highlighting, math equations, diagrams, diff, link audit, slide deck, and PDF/HTML export | Public (`v0.20.0`) |
-| [<img src="https://raw.githubusercontent.com/cael-apps/caelrename/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelRename**](https://github.com/cael-apps/caelrename) | Strictly offline batch file and folder renamer with stackable rules, EXIF/audio tag tokens, live collision preview, two-phase cyclic/case-only execution, and transactional undo | Public (`v0.2.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelbit/main/app/icons/icon-128.png" width="48" height="48" alt=""><br>**CaelBit**](https://github.com/cael-apps/caelbit) | Fast, single-binary offline memory editor for single-player PC games | Public (`v0.21.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelcert/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelCert**](https://github.com/cael-apps/caelcert) | Offline crypto, X.509 certificate, JWT/JWK, .env vault, SOPS/age and artifact signing workbench | Public (`v0.1.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelcsv/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelCSV**](https://github.com/cael-apps/caelcsv) | Fast, single-binary offline CSV and TSV table viewer and analyzer for Windows and Linux written in Rust | Public (`v0.6.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caeldir/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelDIR**](https://github.com/cael-apps/caeldir) | Fast, single-binary offline disk usage and directory tree analyzer for Windows and Linux written in Rust | Public (`v0.6.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caeljson/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelJSON**](https://github.com/cael-apps/caeljson) | Fast, single-binary offline JSON and JSONL viewer and inspector for Windows and Linux written in Rust | Public (`v0.6.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caellog/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelLog**](https://github.com/cael-apps/caellog) | Fast offline multi-GB log, JSONL, syslog, and EVTX viewer with built-in secret/PII redaction | Public (`v0.1.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelmark/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelMark**](https://github.com/cael-apps/caelmark) | Fast, single-binary offline Markdown viewer and editor for Windows and Linux written in Rust | Public (`v0.20.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelrename/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelRename**](https://github.com/cael-apps/caelrename) | Strictly offline batch file and folder renamer with live collision preview and transactional undo | Public (`v0.2.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelzip/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelZip**](https://github.com/cael-apps/caelzip) | Security-first offline compressed archive manager with smart standard-format compression | Public (`v0.1.0`) |
+<!-- END:AUTO-APPS -->
 
 ## Shared Libraries
 
