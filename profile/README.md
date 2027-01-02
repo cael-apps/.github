@@ -21,7 +21,7 @@ Fast, single-binary, offline-first, security-hardened native desktop application
 | [<img src="https://raw.githubusercontent.com/cael-apps/caellog/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelLog**](https://github.com/cael-apps/caellog) | Fast offline multi-GB log, JSONL, syslog, and EVTX viewer with built-in secret/PII redaction | Public (`v0.2.0`) |
 | [<img src="https://raw.githubusercontent.com/cael-apps/caelmark/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelMark**](https://github.com/cael-apps/caelmark) | Fast, single-binary offline Markdown viewer and editor for Windows and Linux written in Rust | Public (`v0.20.0`) |
 | [<img src="https://raw.githubusercontent.com/cael-apps/caelrename/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelRename**](https://github.com/cael-apps/caelrename) | Strictly offline batch file and folder renamer with live collision preview and transactional undo | Public (`v0.2.0`) |
-| [<img src="https://raw.githubusercontent.com/cael-apps/caelzip/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelZip**](https://github.com/cael-apps/caelzip) | Security-first offline compressed archive manager with smart standard-format compression | Public (`v0.1.0`) |
+| [<img src="https://raw.githubusercontent.com/cael-apps/caelzip/main/assets/icon-128.png" width="48" height="48" alt=""><br>**CaelZip**](https://github.com/cael-apps/caelzip) | Security-first offline compressed archive manager with smart standard-format compression | Public (`v0.2.0`) |
 <!-- END:AUTO-APPS -->
 
 ## Shared Libraries
